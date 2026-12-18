@@ -1,0 +1,3 @@
+* text=auto
+static/vendor/** -text
+isaya_md/core_boot.py -text

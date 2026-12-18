@@ -1,0 +1,47 @@
+/* The Diagram tab: cards, lines, minimap and tools. One SVG; pan and zoom move a single root group. */
+.dg-host { position: relative; flex: 1; min-height: 0; overflow: hidden; outline: none; touch-action: none; cursor: grab; }
+.dg-host.plain { cursor: default; overflow: auto; touch-action: auto; }
+.dg-host.panning { cursor: grabbing; }
+.dg-svg { display: block; width: 100%; height: 100%; user-select: none; }
+
+.dg-cardbg { fill: var(--panel); }
+.dg-card { fill: none; stroke: var(--line2); stroke-width: 1; pointer-events: none; }
+.dg-card.view { stroke-dasharray: 4 3; }
+.dg-card.link { stroke-dasharray: 4 3; }
+.dg-card.sel { stroke: var(--accent); }
+.dg-colhi { fill: color-mix(in srgb, var(--accent) 14%, transparent); pointer-events: none; }
+.dg-linkbg { fill: color-mix(in srgb, var(--violet) 12%, transparent); }
+.dg-svg .dg-lk { font: 600 9px var(--mono); letter-spacing: .08em; fill: var(--violet); }
+.dg-hd { fill: var(--panel2); cursor: move; }
+.dg-svg text { pointer-events: none; font: 11px var(--mono); fill: var(--ink); }
+.dg-svg .dg-t { font: 600 10.5px var(--mono); letter-spacing: .06em; }
+.dg-svg .dg-pk { fill: var(--yellow); }
+.dg-svg .dg-fk { fill: var(--blue); }
+.dg-svg .dg-ty { font-size: 10px; fill: var(--muted); }
+.dg-svg .dg-more { fill: var(--dim); }
+.dg-svg .dg-fold { fill: var(--muted); font-size: 10px; }
+.dg-fold-hit { fill: transparent; cursor: pointer; }
+.dg-cardg:hover .dg-fold { fill: var(--accent); }
+
+.dg-line { pointer-events: none; --lc: color-mix(in srgb, var(--ink) 28%, transparent); }
+.dg-ln { fill: none; stroke: var(--lc); stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+.dg-ends path { fill: none; stroke: var(--lc); stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+.dg-ends circle { fill: var(--bg); stroke: var(--lc); stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+.dg-svg .dg-lab { font: 600 10px var(--mono); fill: var(--ink); }
+.dg-line.hi .dg-lab { fill: var(--accent); }
+.dg-hit { fill: none; stroke: transparent; stroke-width: 10; pointer-events: stroke; cursor: help; }
+.dg-tip {
+  position: absolute; z-index: 3; pointer-events: none; white-space: nowrap; background: var(--panel); border: 1px solid var(--line2);
+  border-radius: var(--r-sm); padding: var(--s-2) var(--s-4); font: 10.5px var(--mono); color: var(--ink); box-shadow: 0 6px 18px var(--shadow);
+}
+.dg-mark { fill: var(--accent); display: none; }
+.dg-line.hi { --lc: var(--accent); }
+.dg-line.hi .dg-ln { stroke-width: 1.6; }
+.dg-line.hi .dg-mark { display: block; }
+
+.dg-mini { position: absolute; left: var(--s-6); bottom: var(--s-6); width: 110px; height: 70px; background: var(--panel); border: 1px solid var(--line2); border-radius: var(--r-sm); overflow: hidden; cursor: pointer; }
+.dg-mini svg { display: block; }
+.dg-mini-card { fill: var(--line2); }
+.dg-mini-view { fill: none; stroke: var(--accent); stroke-width: 1; }
+.dg-tools { position: absolute; right: var(--s-6); bottom: var(--s-6); display: flex; gap: var(--s-2); }
+.dg-tools .btn { background: var(--panel); }

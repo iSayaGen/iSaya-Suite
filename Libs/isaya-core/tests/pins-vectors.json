@@ -1,0 +1,92 @@
+[
+ {
+  "name": "plain",
+  "text": "Plain text.",
+  "norm": "Plain text.",
+  "hash": "92e0a996bcb799ea79e1d0842d81abe8"
+ },
+ {
+  "name": "runs of white space",
+  "text": "a  b\t\tc \n d",
+  "norm": "a b c d",
+  "hash": "f82ce1b653e30b1ceb5711bbf75965dd"
+ },
+ {
+  "name": "line endings",
+  "text": "one\r\ntwo\rthree\nfour",
+  "norm": "one two three four",
+  "hash": "113f69ccf08f80a63beba2f49218eaa7"
+ },
+ {
+  "name": "form feed and vertical tab",
+  "text": "a\fb\u000bc",
+  "norm": "a b c",
+  "hash": "0e9f64031fcb2bc708b531c2a2044158"
+ },
+ {
+  "name": "ends",
+  "text": " \t\n  both ends  \r\n ",
+  "norm": "both ends",
+  "hash": "171737184c6e1e0f87c62b598f3e5d74"
+ },
+ {
+  "name": "no-break space stays",
+  "text": "a\u00a0b \u00a0 c",
+  "norm": "a\u00a0b \u00a0 c",
+  "hash": "0cdb2e1ee15dd94ddeab140ff138f82e"
+ },
+ {
+  "name": "em space stays",
+  "text": "a\u2003b",
+  "norm": "a\u2003b",
+  "hash": "d98ee46a818de7808c5b2342ea531289"
+ },
+ {
+  "name": "line separator stays",
+  "text": "a\u2028b",
+  "norm": "a\u2028b",
+  "hash": "fe2d3b945530c806f1ff5298f4486e3f"
+ },
+ {
+  "name": "next line stays",
+  "text": "a\u0085b",
+  "norm": "a\u0085b",
+  "hash": "75e7cf7e9bf896d878d3b49a7225fc0e"
+ },
+ {
+  "name": "byte order mark stays",
+  "text": "\ufeffa b",
+  "norm": "\ufeffa b",
+  "hash": "557e1a9aab515537d798f61a890bf788"
+ },
+ {
+  "name": "group separators stay",
+  "text": "a\u001cb\u001db\u001eb\u001fb",
+  "norm": "a\u001cb\u001db\u001eb\u001fb",
+  "hash": "20cfeaf52159268f9c5e75d7e719e33f"
+ },
+ {
+  "name": "letters",
+  "text": "Gr\u00fc\u00dfe aus K\u00f6ln \u2014 \u00f1and\u00fa",
+  "norm": "Gr\u00fc\u00dfe aus K\u00f6ln \u2014 \u00f1and\u00fa",
+  "hash": "c8dd903e02030a105e36766dc9dc9548"
+ },
+ {
+  "name": "beyond the first plane",
+  "text": "note \ud83c\udfb5 here \ud834\udd1e",
+  "norm": "note \ud83c\udfb5 here \ud834\udd1e",
+  "hash": "d5db8a0a39c0221ee33ce35a05d0a83e"
+ },
+ {
+  "name": "only white space",
+  "text": " \t\r\n",
+  "norm": "",
+  "hash": "e3b0c44298fc1c149afbf4c8996fb924"
+ },
+ {
+  "name": "empty",
+  "text": "",
+  "norm": "",
+  "hash": "e3b0c44298fc1c149afbf4c8996fb924"
+ }
+]

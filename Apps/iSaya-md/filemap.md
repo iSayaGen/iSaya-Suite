@@ -1,0 +1,94 @@
+# File map
+
+- `AGENTS.md` — rules for agents working in this repo; touch when the rules change.
+- `CLAUDE.md` — points Claude Code at `AGENTS.md`; do not edit.
+- `ARCHITECTURE.md` — how the app is built; update when the architecture changes.
+- `README.md` — what the app is and how to run and test it.
+- `LICENSE.md` — licence text, copied from iSaya Terminal; do not edit.
+- `icon.svg` — the app icon (hexagon family, ecosystem decision 0008); served as `/icon.svg`, the page's favicon. Text stays outlines.
+- `icon.ico` — the same icon for the shortcuts, 16 to 256 px; made by the core's `tools/make_icons.py`, never edited by hand.
+- `THIRD-PARTY.md` — bundled third-party code and fonts with their licences; update when one is added.
+- `pyproject.toml` — Python package metadata and test settings.
+- `package.json` — build tools: the vendored editor bundle; not needed to run the app.
+- `local.example.json` — example of the local settings file; the real one lives outside the repo.
+- `.gitignore` — files git must never track.
+- `.gitattributes` — line endings: fixtures and vendored files stay byte for byte.
+- `isaya_md/` — all Python code of the app; touch for any server or logic change.
+- `isaya_md/__init__.py` — package docstring and version.
+- `isaya_md/settings.py` — data folder and `local.json`; `load()` reads, `resolve(settings, core)` settles `local_terminal` and `workspaces_root` through isaya-core; touch for a new setting. Reads `workbench`, `library` and `cross_project_workspace` (a folder name in the workspaces folder, empty by default), and the old `lab` and `knowledge` as a fallback (decision 0019).
+- `isaya_md/core_boot.py` — finds and loads isaya-core; a byte-for-byte copy of the core's master, never edited here.
+- `isaya_md/corelink.py` — loads isaya-core for this app (message in a terminal, one line when started detached; the app never runs without it).
+- `isaya_md/terminal.py` — where the Terminal is, its folders, the vault state and project rows (all through isaya-core), and the Later inbox (through `isaya_core.notes`, no Terminal code).
+- `isaya_md/frontmatter.py` — the documented YAML subset.
+- `isaya_md/markdown.py` — title, headings, raw links, mentions (inline-code paths) and pointer-only detection from one text.
+- `isaya_md/links.py` — the link rule, backlinks, and mention resolution (`mentions`, `mentioned_by`).
+- `isaya_md/classify.py` — `group` of a file (`where` is now `isaya_core.labels.where`).
+- `isaya_md/index.py` — the file list: sources (projects, Workbench, Library, the Code folder), walk, parse cache, `rev`; `section`, `dir`, `ignored` on rows.
+- `isaya_md/ignored.py` — which Code files git ignores (`git check-ignore --stdin`, one call per repo, kept until its files change).
+- `isaya_md/access.py` — who may touch what; security critical.
+- `isaya_md/files.py` — reading and conditional saving, byte for byte; data-safety critical.
+- `isaya_md/design.py` — the live design, the last good one, or the default.
+- `isaya_md/app.py` — puts the parts together; `/api/status`; the per-run token.
+- `isaya_md/server.py` — HTTP on 127.0.0.1: guards, routes, headers; `static_file(name, root=None)` is the page-file gate.
+- `isaya_md/launcher.py` — finds, starts or replaces the server and shows the one window; the shared helpers are isaya-core's `launchkit` (`launcher.kit`).
+- `tests/test_core_link.py`, `tests/test_core_env.py` — the core link (message, quiet mode, the app refuses to run without the core, no Terminal module imported) and that the core's folders stay in temp.
+- `run.py` — command line: `python run.py [--open FILE] [--port N] [--shortcut]`, `python run.py serve [--port N] [--stop-with-window]`, `python run.py pin <id> done|needs-you|to-review ["reason"]`; it loads isaya-core first (without it: one line, exit 1).
+- `static/index.html` — the page's shell: top bar, three panels, rails, roots for popups; the token goes into its `<meta>` tag.
+- `static/css/theme.css` — tokens, base and shared components; touch for a shared look.
+- `static/css/shell.css` — layout, panels, rails, fold, stacked.
+- `static/css/tree.css`, `page.css`, `map.css` — one panel each.
+- `static/js/main.js` — boot; the only module that starts anything.
+- `static/js/api.js` — calls to the server with the token.
+- `static/js/store.js` — the heartbeat, the file list and the status.
+- `static/js/focus.js` — the focus channel; other apps depend on it, so keep it small.
+- `static/js/design.js` — follows the Terminal's live design: tokens, morph, background, falling letters.
+- `static/js/popout.js` — Pop out: the Page in its own window, and the Page ↗ rail.
+- `static/js/layout.js` — panels, fold, pin, wide, F focus.
+- `static/js/keys.js` — `bindKey`; keys go by the printed sign, so layouts such as German work.
+- `static/js/shortcuts.js` — the shortcut list; a feature adds its keys with `addShortcut`.
+- `static/js/ui.js` — note, toast, undo, popup, state bar.
+- `static/js/tree.js`, `page.js`, `map.js` — one panel each, `mount(el)`.
+- `static/js/changes.js` — page data for what is new to the person, and the looks they leave.
+- `static/js/new-logic.js`, `new.js` — + New: its choices, and the menu and panel.
+- `static/js/pickup-logic.js`, `pickup.js` — Pick up: what it lists (the Backlog box too, grouped by project, under repo headings for shared repos; the fold state helpers), and the page with its ways in and its folding boxes.
+- `static/js/file-status.js` — the one write that moves a file in or out of the Backlog: its `status` line.
+- `static/js/task-tick.js` — ticking a task box in the read view: the one character, and its save (decision 0027); `page.js` wires it.
+- `static/js/select.js` — what a search hits and what an arm holds, shared by the Tree and the Map.
+- `static/js/tree-logic.js`, `tree-views.js`, `quickopen.js` — the Tree's pure logic, its four views, Ctrl K.
+- `static/js/quick-ideas-logic.js`, `quick-ideas.js` — Quick ideas: the Terminal's Later notes in a popup that Pick up opens (decision 0012); the pure grouping and counting, and the popup with its ticking.
+- `static/js/markdown.js` — the renderer (HTML, no DOM); the block parser is isaya-core's `/core/isaya-blocks.js`.
+- `static/js/highlight.js` — the colours of code boxes, one pattern per language; each must stay fast on hostile text.
+- `static/js/page-links.js`, `page-safe.js` — links, mentions and images of a row; the two DOMPurify nets. Touch `page-safe.js` with care.
+- `static/js/page-history.js` — the Page's Back list, pure: `createHistory()` with `push`, `back`, `peekBack`, `clear`; `page.js` wires it.
+- `static/js/hover-logic.js` — the Page's hover marks, pure: `hoverFile(target, openId)`, `leftLink(target, related)`; `page.js` sets `focus.hover` from them, `tree.js` sets it on file rows, `map.js` rings it like a pointed-at Pick up row.
+- `static/js/page-peek.js`, `peek-logic.js` — the Peek card (Ctrl click on a link or mention) and its pure helpers: `peekTarget`, `wantsPeek`, `cardBox`, `createLatest`; `page.js` wires it, `quickopen.js` closes it with the event `isaya-md:close-peek`. CSS at the end of `page.css` (`.peekcard`, `.peekveil`).
+- `static/js/editor-bytes.js` — what the editor may do to a file's bytes; data-safety critical.
+- `static/js/editor-session.js` — saving and the disk.
+- `static/js/editor.js`, `editor-page.js` — CodeMirror, and Edit on the Page.
+- `static/js/live-preview.js`, `live-model.js`, `live-widgets.js` — Live Preview; `rowPipes` in `live-model.js` is the one rule for a table line's `|`.
+- `static/js/insert.js`, `insert-ui.js` — the editing helpers: what each one inserts, and the bar and menus.
+- `static/js/structure.js` — blocks and tables of the document, and moving by block.
+- `static/js/sphere.js`, `map-draw.js`, `map-panels.js` — the Map's pure maths, canvas drawing (incl. mention lines), the part under the sphere.
+- `static/vendor/isaya-vendor.js` — built bundle, do not edit; rebuild with `npm run build:vendor` (Lezer comes from the core's bundle, an external import).
+- `editor-src/vendor-entry.js` — what the bundle is built from.
+- `package-lock.json` — exact versions of the build tools.
+- `tests/` — pytest suite; `conftest.py` isolates all paths and holds the fixtures, `test_leaks.py` checks for personal data, `test_page_js.py` runs the page's JavaScript checks, the others test one part each.
+- `tests/js/` — the page's logic tests, run with `node --test`.
+- `docs/decisions/` — accepted decision records; add a new record for any change to an accepted decision.
+- `isaya_md/runlog.py` — crash log and sign of life for `run.py serve`.
+- `tests/test_runlog.py` — its tests.
+- `isaya_md/visits.py` — what the person has seen; `visits.json`.
+- `isaya_md/activity.py` — the Terminal's edit events and its archive, read only.
+- `tests/test_visits.py`, `tests/test_activity.py`, `tests/test_changes.py`, `tests/js/pickup.test.mjs` — their tests.
+- `isaya_md/newfile.py` — where new files may go, the templates, and making a file. Keep it strict: the page never sends a path.
+- `templates/` — the Markdown templates for + New.
+- `tests/test_new.py`, `tests/test_later.py`, `tests/js/new.test.mjs` — their tests.
+- `isaya_md/pins.py` — the search for the files of lost pins (`find_moves`, `Seeker`); the store is isaya-core's `isaya_core.comments`.
+- `static/js/pins.js` — the page's pin data (placed with the core's comment logic).
+- `static/js/page-pins.js`, `map-comments.js`, `pin-card.js` — comments on the Page, in the Map, and the card both share.
+- `tests/test_pins.py`, `tests/js/map-comments.test.mjs` — their tests (the store's own tests and the shared vectors are in isaya-core); `tests/js/core-hooks.mjs` — lets node load `/core/isaya-blocks.js` from the core the tests run ons.
+- `isaya_md/handoff.py` — the session folder rule, the panel's offer, starting a session. The page never sends a path.
+- `isaya_md/adapters/` — one folder per harness; `claude_code/` is the only one so far.
+- `isaya_md/adapters/claude_code/session.py` — the `claude://` link and when it cannot be used; opens without a shell.
+- `static/js/hand-logic.js`, `hand.js` — Hand to harness: the prompt, pure; the confirm panel.
+- `tests/test_handoff.py`, `tests/js/hand.test.mjs` — their tests; nothing real ever starts.

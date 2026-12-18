@@ -1,0 +1,129 @@
+{
+ "limit_2": 8,
+ "open_only_files": [
+  {
+   "path": "projects/alpha/archive.db3",
+   "project": "alpha",
+   "root": "projects/alpha",
+   "ts": 1700000000.0
+  },
+  {
+   "path": "projects/alpha/big.sqlite3",
+   "project": "alpha",
+   "root": "projects/alpha",
+   "ts": 1700000000.0
+  },
+  {
+   "path": "projects/alpha/data.db",
+   "project": "alpha",
+   "root": "projects/alpha",
+   "ts": 1700000000.0
+  },
+  {
+   "path": "projects/alpha/other.sqlite",
+   "project": "alpha",
+   "root": "projects/alpha",
+   "ts": 1700000000.0
+  }
+ ],
+ "roots": {
+  "projects/alpha": "alpha",
+  "projects/beta": "beta"
+ },
+ "view_files": [
+  {
+   "path": "projects/alpha/Page2.HTM",
+   "project": "alpha",
+   "root": "projects/alpha",
+   "ts": 1700000000.0
+  },
+  {
+   "path": "projects/alpha/README.md",
+   "project": "alpha",
+   "root": "projects/alpha",
+   "ts": 1700000000.0
+  },
+  {
+   "path": "projects/alpha/anim.gif",
+   "project": "alpha",
+   "root": "projects/alpha",
+   "ts": 1700000000.0
+  },
+  {
+   "path": "projects/alpha/docs/guide.md",
+   "project": "alpha",
+   "root": "projects/alpha",
+   "ts": 1700000000.0
+  },
+  {
+   "path": "projects/alpha/img.webp",
+   "project": "alpha",
+   "root": "projects/alpha",
+   "ts": 1700000000.0
+  },
+  {
+   "path": "projects/alpha/nested-repo/inside.md",
+   "project": "alpha",
+   "root": "projects/alpha",
+   "ts": 1700000000.0
+  },
+  {
+   "path": "projects/alpha/page.html",
+   "project": "alpha",
+   "root": "projects/alpha",
+   "ts": 1700000000.0
+  },
+  {
+   "path": "projects/alpha/photo.jpeg",
+   "project": "alpha",
+   "root": "projects/alpha",
+   "ts": 1700000000.0
+  },
+  {
+   "path": "projects/alpha/pic.PNG",
+   "project": "alpha",
+   "root": "projects/alpha",
+   "ts": 1700000000.0
+  },
+  {
+   "path": "projects/alpha/previews/kept.html",
+   "project": "alpha",
+   "root": "projects/alpha",
+   "ts": 1700000000.0
+  },
+  {
+   "path": "projects/alpha/vector.svg",
+   "project": "alpha",
+   "root": "projects/alpha",
+   "ts": 1700000000.0
+  },
+  {
+   "path": "projects/beta/beta.md",
+   "project": "beta",
+   "root": "projects/beta",
+   "ts": 1700000000.0
+  }
+ ],
+ "walkable": {
+  "alpha": [
+   true
+  ],
+  "alpha-again": [
+   true,
+   false
+  ],
+  "beta": [
+   true
+  ],
+  "gamma": [
+   false
+  ],
+  "hidden": [
+   false
+  ],
+  "none": [],
+  "shallow": [
+   false
+  ]
+ }
+}

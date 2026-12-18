@@ -1,0 +1,93 @@
+/* The query box: editor with a highlight layer, the bar, results, the drawer placement, the history and saved popovers, the undo bar. */
+.qbox { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.qed {
+  position: relative; margin: var(--s-5) var(--s-6) 0; border: 1px solid var(--line2); border-radius: var(--r-md); background: var(--panel2);
+  min-height: 120px; flex: none; display: flex;
+}
+.qed:focus-within { border-color: var(--accent); }
+.qhl, .qin {
+  margin: 0; padding: var(--s-4) var(--s-5); border: 0; font: 12px/1.6 var(--mono); white-space: pre; tab-size: 2; letter-spacing: 0;
+  overflow-wrap: normal; word-break: normal;
+}
+.qhl { position: absolute; inset: 0; overflow: hidden; color: var(--ink); pointer-events: none; padding-right: 40px; padding-bottom: 40px; }
+.qin {
+  position: relative; flex: 1; min-width: 0; min-height: 120px; resize: vertical; overflow: auto; background: transparent; color: transparent;
+  caret-color: var(--ink); outline: none;
+}
+.qin::placeholder { color: var(--dim); }
+.qin::selection { background: color-mix(in srgb, var(--accent) 30%, transparent); }
+.h-kw { color: var(--accent); }
+.h-fn { color: var(--blue); }
+.h-str { color: var(--green); }
+.h-cm { color: var(--dim); }
+
+.qbar { display: flex; gap: var(--s-3); align-items: center; padding: var(--s-4) var(--s-6); flex-wrap: wrap; flex: none; }
+.qbar .sp { flex: 1; }
+.btn.run { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+.btn.run:hover:not(:disabled) { background: var(--accent2); border-color: var(--accent2); color: var(--bg); }
+.btn.run:disabled { background: var(--panel2); border-color: var(--line2); color: var(--dim); }
+.qstatus { font: 10px var(--mono); color: var(--green); white-space: nowrap; }
+.qstatus .muted { color: var(--muted); }
+.qlink { all: unset; cursor: pointer; color: var(--accent); }
+.qlink:hover { text-decoration: underline; }
+.qlink:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+.qwrap { position: relative; }
+.qsave { display: inline-flex; gap: var(--s-3); align-items: center; }
+.qname { width: 190px; padding: 3px var(--s-4); }
+.qres { flex: 1; min-height: 0; overflow: auto; }
+.qres .card.neutral { border-color: var(--line2); }
+.qres .card.neutral h4 { color: var(--muted); }
+.qhint { margin-top: var(--s-3); color: var(--ink); }
+
+/* History and Saved popovers open downwards in the tab and upwards in the drawer, so the drawer's lower edge never cuts them */
+.qpop { min-width: 320px; max-width: min(480px, 80vw); max-height: 260px; overflow-y: auto; padding: var(--s-3); gap: 0; }
+.qpop > .empty { margin: var(--s-3) var(--s-4); }
+.qpop .rl li { gap: var(--s-2); }
+.qpop .qname { width: 100%; margin: var(--s-2) var(--s-3); }
+.qrow { flex-direction: row; align-items: baseline; gap: var(--s-4); }
+.qrow.stack { flex-direction: column; align-items: stretch; gap: 0; }
+.qrow .meta { flex: none; }
+.qrow.stack .meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qsql { flex: 1; min-width: 0; font: 11px var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* the drawer: over the lower half of the centre */
+.qdrawer {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 50%; z-index: 6; display: flex; flex-direction: column; background: var(--panel);
+  border-top: 1px solid var(--accent); box-shadow: 0 -10px 30px color-mix(in srgb, var(--accent) 10%, transparent);
+  transform: translateY(100%); visibility: hidden; transition: transform .38s var(--ease), visibility 0s linear .38s;
+}
+.qdrawer.open { transform: none; visibility: visible; transition: transform .38s var(--ease); }
+.qdrawer .qed, .qdrawer .qin { min-height: 60px; }
+.qdrawer .qpop { top: auto; bottom: calc(100% + var(--s-3)); }
+
+/* the suggestion list at the caret (fixed to the window, so no pane clips it); S1 of the mockup */
+.qsug {
+  position: fixed; z-index: 30; min-width: 260px; max-width: min(420px, calc(100vw - 16px)); border: 1px solid var(--line2);
+  border-radius: var(--r-md); background: var(--panel); box-shadow: 0 8px 24px var(--shadow); overflow: hidden;
+}
+.qsl { max-height: 200px; overflow-y: auto; }
+.qsr { display: flex; gap: var(--s-4); align-items: center; padding: var(--s-2) var(--s-4); min-height: 25px; font: 11.5px var(--mono); cursor: pointer; }
+.qsr:hover { background: var(--panel2); }
+.qsr.sel { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.qk { flex: none; width: 54px; text-align: center; font: 600 9px var(--mono); font-style: normal; letter-spacing: .08em; padding: 1px var(--s-2); border-radius: var(--r-xs); }
+.qk.k-table { color: var(--blue); background: color-mix(in srgb, var(--blue) 12%, transparent); }
+.qk.k-view { color: var(--violet); background: color-mix(in srgb, var(--violet) 12%, transparent); }
+.qk.k-column { color: var(--green); background: color-mix(in srgb, var(--green) 12%, transparent); }
+.qk.k-function { color: var(--yellow); background: color-mix(in srgb, var(--yellow) 12%, transparent); }
+.qk.k-keyword { color: var(--muted); background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.qsr .qn { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qsr .qd { flex: none; margin-left: auto; font-style: normal; font-size: 10px; color: var(--dim); }
+.qsug footer { border-top: 1px solid var(--line); padding: var(--s-2) var(--s-4); font: 9.5px var(--mono); letter-spacing: .06em; color: var(--dim); }
+/* a hidden copy of the editor's text, to find where the caret is on screen */
+.qmirror { position: fixed; left: -9999px; top: 0; visibility: hidden; pointer-events: none; white-space: pre; tab-size: 2; overflow: hidden; height: 0; }
+
+/* the undo bar (DESIGN.md "Undo bar") */
+.undo {
+  position: fixed; left: 50%; bottom: var(--s-7); transform: translateX(-50%); z-index: 21; display: flex; gap: var(--s-6); align-items: center;
+  background: var(--panel); border: 1px solid var(--accent); border-radius: var(--r-md); padding: var(--s-4) var(--s-6);
+  box-shadow: 0 0 30px var(--glow); font-size: 12px; animation: notein .25s var(--ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qdrawer, .qdrawer.open { transition-duration: .001ms !important; }
+}

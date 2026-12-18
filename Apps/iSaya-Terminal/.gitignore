@@ -1,0 +1,40 @@
+# Your data goes to %APPDATA%\iSaya and %LOCALAPPDATA%\iSaya once those folders exist (see isaya_terminal/paths.py).
+# Until then it lands in this folder, so these lines keep it out of git.
+
+# ---- personal data: never commit ----
+# everything the agent did in your sessions (prompts, file paths, commands)
+events*.jsonl
+events.jsonl.tmp
+events-archive/
+# the dashboard's own browser window: cookies, history, cache
+app-profile*/
+# your personal settings (see local.example.json)
+local.json
+# Claude's per-project permissions ("allow for this project"): personal, never public
+.claude/settings.local.json
+# the project's current state for agents (personal plans; gitignored because this repo is public)
+STATUS.md
+# the last design the dashboard showed (docs/design-state.md)
+design.json
+# token counts per transcript (Token usage popup)
+usage-cache.json
+# your parked ideas (Later panel, /note), comments pinned on previews, preview inbox
+later.json
+later-undo.json
+pins.json
+previews/
+*.tmp
+*.isaya-bak
+*.isaya-install-bak
+
+# ---- generated files ----
+# the audio helper's private Python environment (see README: music visualizer)
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+# IDE settings
+.idea/
+# still pictures of HTML previews and the headless Chrome profile that makes them
+thumbs/
+thumb-profile/

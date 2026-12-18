@@ -1,0 +1,80 @@
+/* Layout: background layers, top bar, the three panels, rails, fold and the stacked form. Each panel body belongs to its own css file. */
+.bg{position:fixed;inset:0;z-index:0;pointer-events:none}
+#bgNext{opacity:0;transition:opacity .4s linear;will-change:opacity} /* opacity moves every 400 ms: this joins the steps; own GPU layer so the fade does not repaint the window */
+#rain{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.app{position:relative;z-index:1;display:flex;flex-direction:column;height:100vh}
+
+.top{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:baseline;padding:6px 16px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--bg) 80%,transparent)}
+.top h1{font:700 22px var(--sans);margin:0;letter-spacing:.01em;white-space:nowrap} .top h1 span{color:var(--accent)}
+
+.statebar{display:flex;flex-direction:column;gap:4px;padding:6px 16px;font-size:12px;color:var(--muted);border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--panel) 70%,transparent)}
+.statebar[hidden]{display:none}
+.statebar div{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;min-width:0;overflow-wrap:anywhere}
+.statebar code{font:600 11px var(--mono);color:var(--accent);background:var(--panel2);border-radius:4px;padding:2px 6px}
+
+.stagearea{flex:1;min-height:0;position:relative}
+.shell{height:100%;display:grid;grid-template-columns:minmax(240px,.85fr) minmax(0,2.2fr) minmax(260px,.95fr);transition:grid-template-columns .5s cubic-bezier(.65,0,.35,1)}
+.shell.still{transition:none}
+.pnl{min-width:0;min-height:0;border-right:1px solid var(--line);position:relative;display:flex}
+.pnl:last-child{border-right:0}
+.pbody{flex:1;min-width:0;overflow:auto}
+.prail{display:none;width:34px;flex:none;flex-direction:column;align-items:center;padding-top:10px;background:color-mix(in srgb,var(--panel) 60%,transparent)}
+.pnl.folded .pbody{display:none} .pnl.folded .prail{display:flex}
+.prail button{writing-mode:vertical-rl;transform:rotate(180deg);font:600 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);background:none;border:1px solid transparent;border-radius:4px;padding:8px 3px;cursor:pointer}
+.prail button:hover{color:var(--accent);border-color:var(--line2)}
+
+/* Tree: the header stays, #treeBody fills the rest and scrolls inside */
+#pTree .pbody{display:flex;flex-direction:column;overflow:hidden}
+.phead{padding:12px 14px 0}
+#treeBody{flex:1;min-height:0;min-width:0;display:flex;flex-direction:column}
+
+/* Page */
+.pagebody{padding:12px 46px 16px 28px}
+
+/* Map: the panel only. What is inside #mapBody lives in map.css, which can key on #pMap.wide, #pMap.folded and the 1100 px breakpoint */
+.mapbody{display:flex;flex-direction:column;padding:12px 14px;gap:6px}
+.mapbody>.ph{margin-bottom:4px}
+.mapbody>.ph .seg{margin-left:auto}
+#mapBody{flex:1;min-height:0;min-width:0;display:flex;flex-direction:column;gap:6px}
+#pMap.wide .mapbody{overflow:hidden}
+
+/* Stacked: the panels sit under each other, so widths never change and nothing folds by itself */
+@media (max-width:1100px){
+  body{overflow:auto}
+  .app{height:auto;min-height:100vh}
+  .stagearea{min-height:80vh}
+  .shell{display:flex;flex-direction:column;height:auto}
+  .pnl{border-right:0;border-bottom:1px solid var(--line);flex-direction:column}
+  .prail{width:auto;flex-direction:row;padding:6px 10px} .prail button{writing-mode:horizontal-tb;transform:none}
+  #pTree .pbody{overflow:visible}
+  .pagebody{padding:14px 40px 14px 16px}
+}
+
+@media (prefers-reduced-motion:reduce){
+  .shell,#bgNext{transition:none}
+}
+
+/* Keyboard shortcut list (shortcuts.js) */
+.keys{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;align-items:center;font-size:13px}
+.keys kbd{font:600 11px var(--mono);border:1px solid var(--line2);border-bottom-width:2px;border-radius:5px;padding:2px 8px;text-align:center;color:var(--accent);min-width:28px;white-space:nowrap}
+.ksec+.ksec{margin-top:16px}
+.ksh{font:600 10px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+.ksh span{text-transform:none;letter-spacing:0;color:var(--dim);margin-left:8px;font-weight:400}
+.kmode{font:11px var(--mono);color:var(--accent2);margin-bottom:12px}
+
+/* The pop-out (popout.js): the Page alone in a window of its own. No top bar beyond the Page's title row, no Tree, no Map. */
+body.popout .top,body.popout #pTree,body.popout #pMap,body.popout .prail{display:none}
+body.popout #pPage{border:0}
+/* Wide, the Page scrolls inside the window. At 1100 px or narrower the stacked rules above hold here too, so the window scrolls:
+   page.js, the editor, Pick up and the Peek count on that (and the pop-out opens 960 px wide) */
+@media (min-width:1101px){
+  body.popout{overflow:hidden}
+  body.popout .app{height:100vh;min-height:0}
+  body.popout .stagearea{min-height:0}
+  body.popout .shell{display:block;height:100%}
+  body.popout #pPage{height:100%;flex-direction:row}
+  body.popout .pagebody{overflow:auto}
+}
+/* A phone has no second window to put the Page in */
+@media (max-width:560px){.popbtn{display:none}}
+@media (max-width:1100px){body.popout .pagebody{padding:14px 16px}}

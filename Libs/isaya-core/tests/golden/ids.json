@@ -1,0 +1,41 @@
+{
+ "md_file_id": {
+  "C:/Example/Notes/Readme.md": "5b69b8eede399fa2",
+  "C:/Example\\Notes/Readme.md": "5b69b8eede399fa2",
+  "C:\\EXAMPLE\\NOTES\\README.MD": "5b69b8eede399fa2",
+  "C:\\Example\\Notes": "6e3d57217f945e9b",
+  "C:\\Example\\Notes\\": "804de0a23269eb23",
+  "C:\\Example\\Notes\\Readme.md": "5b69b8eede399fa2",
+  "C:\\Example\\Notes\\Readme.md.": "afb98bcae8f5c17c",
+  "C:\\Example\\Notes\\Sub\\..\\Readme.md": "65c2c54edfe161d1",
+  "D:\\Projekte\\Übersicht ä ß.md": "2823b4ec0eef904a",
+  "\\\\server\\share\\Folder\\File.html": "d297ad94b5be6dd2",
+  "c:\\example\\notes\\readme.md": "5b69b8eede399fa2"
+ },
+ "md_key": {
+  "C:/Example/Notes/Readme.md": "c:\\example\\notes\\readme.md",
+  "C:/Example\\Notes/Readme.md": "c:\\example\\notes\\readme.md",
+  "C:\\EXAMPLE\\NOTES\\README.MD": "c:\\example\\notes\\readme.md",
+  "C:\\Example\\Notes": "c:\\example\\notes",
+  "C:\\Example\\Notes\\": "c:\\example\\notes\\",
+  "C:\\Example\\Notes\\Readme.md": "c:\\example\\notes\\readme.md",
+  "C:\\Example\\Notes\\Readme.md.": "c:\\example\\notes\\readme.md.",
+  "C:\\Example\\Notes\\Sub\\..\\Readme.md": "c:\\example\\notes\\sub\\..\\readme.md",
+  "D:\\Projekte\\Übersicht ä ß.md": "d:\\projekte\\übersicht ä ß.md",
+  "\\\\server\\share\\Folder\\File.html": "\\\\server\\share\\folder\\file.html",
+  "c:\\example\\notes\\readme.md": "c:\\example\\notes\\readme.md"
+ },
+ "terminal_preview_id": {
+  "C:/Example/Notes/Readme.md": "5b69b8eede399fa2",
+  "C:/Example\\Notes/Readme.md": "5b69b8eede399fa2",
+  "C:\\EXAMPLE\\NOTES\\README.MD": "5b69b8eede399fa2",
+  "C:\\Example\\Notes": "6e3d57217f945e9b",
+  "C:\\Example\\Notes\\": "6e3d57217f945e9b",
+  "C:\\Example\\Notes\\Readme.md": "5b69b8eede399fa2",
+  "C:\\Example\\Notes\\Readme.md.": "afb98bcae8f5c17c",
+  "C:\\Example\\Notes\\Sub\\..\\Readme.md": "5b69b8eede399fa2",
+  "D:\\Projekte\\Übersicht ä ß.md": "2823b4ec0eef904a",
+  "\\\\server\\share\\Folder\\File.html": "d297ad94b5be6dd2",
+  "c:\\example\\notes\\readme.md": "5b69b8eede399fa2"
+ }
+}

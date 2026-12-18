@@ -1,0 +1,29 @@
+[project]
+name = "isaya-db"
+version = "0.1.0"
+description = "A read-only database viewer in the iSaya look (SQLite first)."
+readme = "README.md"
+license = { file = "LICENSE.md" }
+authors = [{ name = "iSayaGen" }]
+requires-python = ">=3.11"
+dependencies = []  # the app itself uses only the Python standard library
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 140  # the code keeps long lines on purpose; E501 is not selected anyway
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "B"]  # ruff's defaults plus bugbear
+ignore = ["B905"]  # zip(strict=) would add a new failure mode; not a fix
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["F811"]  # pytest fixtures imported from another test file look like redefinitions
+"tests/contract.py" = ["B023"]  # the lambdas run inside the loop turn, never later
+"tools/probe_readonly.py" = ["B023"]  # same: the progress handler lives only inside its loop turn

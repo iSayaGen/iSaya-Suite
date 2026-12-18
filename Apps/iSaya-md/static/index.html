@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="isaya-md-token" content="__ISAYA_MD_TOKEN__">
+<title>__ISAYA_NAME__ md</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<script src="/core/retry.js"></script>
+<link rel="stylesheet" href="/core/tokens.css">
+<link rel="stylesheet" href="/static/css/theme.css">
+<link rel="stylesheet" href="/static/css/shell.css">
+<link rel="stylesheet" href="/static/css/tree.css">
+<link rel="stylesheet" href="/static/css/page.css">
+<link rel="stylesheet" href="/static/css/map.css">
+<script type="module" src="/static/js/main.js"></script>
+</head>
+<body>
+<div class="bg" id="bgNow" aria-hidden="true"></div>
+<div class="bg" id="bgNext" aria-hidden="true"></div>
+<canvas id="rain" aria-hidden="true"></canvas>
+<div class="app">
+  <header class="top"><h1>__ISAYA_NAME__ <span>md</span></h1><div class="sub">Tree · Page · Map</div></header>
+  <div class="statebar" id="stateBar" role="status" hidden></div>
+  <div class="stagearea">
+    <div class="shell" id="shell">
+
+      <section class="pnl" id="pTree" data-view="simple" aria-label="Tree">
+        <nav class="prail"><button data-unfold="tree" title="Show the Tree">Tree</button></nav>
+        <div class="pbody">
+          <div class="phead">
+            <div class="ph"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h6l2 2h8v12H4z"/></svg><h2>Tree</h2><span class="meta" id="treeMeta"></span><button class="pinbtn" data-pin="tree" aria-pressed="false" title="Pin open: the Tree stays open when the Map goes Wide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6l-1 6 3 3H7l3-3z"/><path d="M12 13v7"/></svg></button><button class="mini-btn" data-fold="tree" title="Fold the Tree to a rail">–</button></div>
+            <div class="seg" role="group" aria-label="Tree view"><button data-tv="simple">Simple</button><button data-tv="cascade">Cascade</button><button data-tv="lanes">Lanes</button><button data-tv="table">Table</button></div>
+          </div>
+          <div id="treeBody"></div>
+        </div>
+      </section>
+
+      <section class="pnl" id="pPage" aria-label="Page">
+        <nav class="prail"><button data-bring title="The Page is in its own window: bring it back">Page ↗</button></nav>
+        <div class="pbody pagebody" id="pageBody"></div>
+      </section>
+
+      <section class="pnl" id="pMap" aria-label="Map">
+        <nav class="prail"><button data-unfold="map" title="Show the Map">Map</button></nav>
+        <div class="pbody mapbody">
+          <div class="ph"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/></svg><h2>Map</h2><div class="seg small" role="group" aria-label="Map width"><button data-mw="0">Normal</button><button data-mw="1">Wide</button></div><button class="pinbtn" data-pin="map" aria-pressed="false" title="Pin open: the Map stays open when the Tree goes wide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6l-1 6 3 3H7l3-3z"/><path d="M12 13v7"/></svg></button><button class="mini-btn" data-fold="map" title="Fold the Map to a rail">–</button></div>
+          <div id="mapBody"></div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</div>
+<div id="popups"></div>
+<div id="toasts"></div>
+<div class="dock">
+  <div class="undo" id="undo"><span id="undoText"></span><button class="btn" id="undoBtn">Undo</button></div>
+  <div class="note" id="note" role="status"></div>
+</div>
+</body>
+</html>

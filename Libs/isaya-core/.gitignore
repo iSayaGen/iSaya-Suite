@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+local.json
+STATUS.md
+.claude/settings.local.json
+uv.lock
+*.egg-info/
+node_modules/
+.idea/
+.ruff_cache/

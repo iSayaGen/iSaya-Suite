@@ -1,0 +1,367 @@
+/* The Page panel. Everything sits under #pageBody, because the Tree and the Map have parts with the same names. */
+#pageBody .ph .meta{text-transform:none;letter-spacing:.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#pageBody [hidden]{display:none}
+#pageActions:empty{display:none}
+#pageBody .doc{min-width:0;position:relative}
+/* The page in the middle: when the Page panel is wider than the page, a file's page sits in the middle of it, no lines, no fill.
+   It keys on the panel's own width (container query), so the Tree and the Map keep theirs. With room to spare the panel's
+   padding turns even (28 / 46 by default) and 48 px on each side of the text is kept for the marks that hang beside it: Live
+   Preview's heading signs on the left (up to "##### "), the comment pins on the right. 916 = the text's own 820 max plus that room.
+   Pick up keeps its full width. */
+#pPage{container:page/inline-size}
+#pageBody:not(.picking)>.doc{max-width:820px;margin-inline:auto} /* a little room: centred anyway, at every width (a narrow pop-out too) */
+@media (min-width:1101px){
+  @container page (min-width:1000px){
+    #pageBody:not(.picking){padding-left:28px;padding-right:28px}
+    #pageBody:not(.picking)>.doc{max-width:916px;padding-inline:48px}
+  }
+}
+#pageBody .dh{display:flex;flex-wrap:wrap;align-items:center;gap:8px;position:sticky;top:0;z-index:6;margin-left:-12px;padding:6px 0 6px 12px;background:color-mix(in srgb,var(--bg) 70%,transparent);backdrop-filter:blur(8px)}
+#pageBody .crumb{font:600 10.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0;overflow-wrap:anywhere}
+#pageBody .crumb b{color:var(--ink)}
+#pageBody .dot.project{background:var(--accent)} #pageBody .dot.workbench{background:var(--accent2)} #pageBody .dot.library{background:var(--blue)}
+#pageBody .dh .acts{margin-left:auto;display:flex;flex-wrap:wrap;gap:6px}
+/* Back: the file before, left of the crumb */
+#pageBody .back{display:inline-flex;align-items:center;gap:5px;max-width:200px;min-width:0;font:600 10px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);background:transparent;border:1px solid var(--line2);border-radius:4px;padding:2px 8px 2px 6px;cursor:pointer;white-space:nowrap;transition:color .15s,border-color .15s}
+#pageBody .back[hidden]{display:none}
+#pageBody .back:hover{color:var(--accent);border-color:var(--accent)}
+#pageBody .back .n{min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--dim);text-transform:none;letter-spacing:0;font-weight:400;transition:color .15s}
+#pageBody .back:hover .n{color:var(--accent2)}
+#pageBody .path{font:10.5px var(--mono);color:var(--dim);word-break:break-all;margin-bottom:8px}
+#pageBody .props{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}
+#pageBody .prop{font:600 9.5px var(--mono);letter-spacing:.06em;border:1px solid var(--line2);border-radius:99px;padding:2px 8px;color:var(--muted);max-width:100%;overflow-wrap:anywhere}
+#pageBody .prop b{color:var(--ink);font-weight:600}
+
+/* the document */
+.md{font-size:13.5px;line-height:1.6;max-width:820px;padding-bottom:40px;overflow-wrap:anywhere}
+.md .blk{position:relative;border-radius:4px}
+.md [data-slug]{scroll-margin-top:calc(var(--dh-h,0px) + 8px)} /* a jump to a heading lands below the sticky header row */
+.md h1,.md h2,.md h3{font-family:var(--sans);font-weight:700;margin:22px 0 8px;line-height:1.25}
+.md h1{font-size:24px;margin-top:6px} .md h2{font-size:17px;border-bottom:1px solid var(--line);padding-bottom:4px} .md h3{font-size:14px}
+.md h4,.md h5,.md h6{font-family:var(--sans);font-weight:700;font-size:13px;margin:16px 0 6px}
+.md p{margin:8px 0} .md ul,.md ol{margin:8px 0;padding-left:20px} .md li{margin:3px 0} .md li>ul,.md li>ol{margin:3px 0}
+.md a,.md .wl{color:var(--accent);text-decoration:none;border-bottom:1px dashed color-mix(in srgb,var(--accent) 50%,transparent);cursor:pointer}
+.md .wl.miss{color:var(--dim);border-bottom-color:var(--line2);cursor:default}
+.md code{font:12px var(--mono);background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+.md code.lp{cursor:pointer;text-decoration:underline dotted color-mix(in srgb,var(--accent2) 55%,transparent);text-underline-offset:3px;transition:border-color .15s,color .15s} /* a mention: a path the server found */
+.md code.lp:hover{border-color:var(--accent);color:var(--accent2)}
+.md hr{border:0;border-top:1px solid var(--line2);margin:18px 0}
+.md blockquote{margin:14px 0;padding:0 0 0 12px;border-left:2px solid var(--line2);color:var(--muted)}
+.md kbd{font:600 10.5px var(--mono);border:1px solid var(--line2);border-radius:3px;padding:0 4px;color:var(--muted);white-space:nowrap}
+.md summary{cursor:pointer;color:var(--muted)}
+.md img{max-width:100%;height:auto;border-radius:4px;vertical-align:middle}
+#pageBody .imgline{display:flex;align-items:center;flex-wrap:wrap;gap:10px;font:10.5px var(--mono);color:var(--dim);border:1px dashed var(--line2);border-radius:6px;padding:4px 6px 4px 12px;margin-bottom:10px}
+#pageBody .imgline[hidden]{display:none}
+#pageBody .imgline .btn{padding:3px 8px;font-size:9.5px}
+.md .imgoff{font:10.5px var(--mono);color:var(--dim);border:1px dashed var(--line2);border-radius:4px;padding:1px 6px;display:inline-block;max-width:100%}
+.md .chk{display:inline-block;width:12px;height:12px;border:1px solid var(--line2);border-radius:3px;margin-right:7px;vertical-align:-1px} .md .chk.on{background:var(--accent);border-color:var(--accent)}
+/* the Page's own boxes can be ticked (page.js); ::after makes the small box easier to hit */
+.md.ticks:not(.pinning) .chk[data-task]{position:relative;cursor:pointer} .md.ticks:not(.pinning) .chk[data-task]::after{content:"";position:absolute;inset:-6px}
+.md.ticks:not(.pinning) .chk[data-task]:hover{border-color:var(--accent)} .md.ticks .chk[data-task]:focus-visible{outline:1px solid var(--accent);outline-offset:3px}
+
+/* boxes: what is too wide scrolls inside, with a calm bar */
+.md .code pre,.md .tw,.md .raw{overflow-x:auto;scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
+/* a README's floated image (img align=left|right) lets the next blocks flow beside it and <br clear> ends it, as on GitHub:
+   a box that scrolls holds its floats in, so these raw blocks do not scroll (one with a table keeps its scroll).
+   Their div is 0 high, so the image draws the block's outline, and it sits above the positioned .blk beside it so a click reaches it. */
+.md .raw:has(img[align=left i],img[align=right i],br[clear]):not(:has(table)){overflow:visible}
+.md .raw:has(img[align=left i],img[align=right i]):not(:has(table)),.md.pinning .raw:has(img[align=left i],img[align=right i]):not(:has(table)):hover{outline-color:transparent}
+.md .raw img:is([align=left i],[align=right i]){position:relative;z-index:1}
+.md img[align=right i]{padding-left:20px} .md img[align=left i]{padding-right:20px}
+.md.pinning .raw:hover img:is([align=left i],[align=right i]){outline:1px solid var(--accent);outline-offset:3px}
+.md .raw.pinhit img:is([align=left i],[align=right i]){outline:1px solid var(--yellow);outline-offset:3px}
+.md .code{position:relative;margin:14px 0;background:var(--panel);border:1px solid var(--line2);border-radius:8px;min-width:0}
+.md .code .lang{position:absolute;top:8px;right:12px;max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 9.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.md .code pre{margin:0;padding:16px 18px;font:12px/1.6 var(--mono);color:var(--ink);overflow-wrap:normal}
+.md .code pre code{background:none;border:0;padding:0;font:inherit}
+.md .code .cm{color:var(--muted);font-style:italic} .md .code .st{color:var(--green)} .md .code .kw{color:var(--accent)} .md .code .fn{color:var(--blue)} .md .code .vr{color:var(--violet)} .md .code .nu{color:var(--yellow)}
+.md .tw{margin:14px 0;border:1px solid var(--line2);border-radius:8px;background:var(--panel)}
+.md table{border-collapse:collapse;width:100%;font-size:12.5px;overflow-wrap:normal}
+.md th{font:600 10px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);text-align:left;background:var(--panel2)}
+.md th,.md td{padding:7px 12px;border-bottom:1px solid var(--line)} .md tr:last-child td{border-bottom:0}
+.md [align=center]{text-align:center} .md [align=right]{text-align:right}
+
+/* callouts: the status colours carry their meaning */
+.md .call{--c:var(--blue);margin:14px 0;border:1px solid color-mix(in srgb,var(--c) 40%,transparent);border-left:3px solid var(--c);background:color-mix(in srgb,var(--c) 7%,transparent);border-radius:6px;padding:8px 12px}
+.md .call.tip{--c:var(--green)} .md .call.important{--c:var(--violet)} .md .call.warn{--c:var(--yellow)} .md .call.caution{--c:var(--rose)}
+.md .call .ct{font:600 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--c);margin-bottom:2px}
+.md .call p{margin:4px 0} .md .call p:last-child{margin-bottom:0}
+
+/* the chooser of an ambiguous link, in a popup */
+.mdpick{display:flex;flex-direction:column;gap:6px}
+.mdpick button{display:flex;flex-direction:column;gap:2px;text-align:left;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:8px 10px;cursor:pointer;overflow-wrap:anywhere}
+.mdpick button:hover{border-color:var(--accent)}
+.mdpick b{font:600 10.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}
+.mdpick span{font:10.5px var(--mono);color:var(--muted)}
+
+/* Edit: the state of the file stays in sight while the text scrolls */
+#pageBody .editstate{position:sticky;top:0;z-index:5;margin-left:-12px;padding:0 0 2px 12px;background:color-mix(in srgb,var(--bg) 70%,transparent);backdrop-filter:blur(8px)} /* wider than the text, so the block's mark passes under it too */
+/* The header row (crumb, Edit or Done, Save, Cancel) always stays in view, and while editing the editing line stays right below it. editor-page.js
+   measures the first one into --dh-h, because either can wrap. */
+#pageBody .doc.editing .editstate{top:var(--dh-h,0px)}
+/* wide: the panel scrolls, and a sticky row stops at its padding, so the padding moves into the row and the text never shows above it */
+@media (min-width:1101px){#pageBody{padding-top:0} #pageBody .ph{margin-top:12px} #pageBody .dh{padding-top:18px}}
+#pageBody .btn:disabled{color:var(--dim);border-color:var(--line);cursor:default}
+.editbar{display:flex;align-items:center;gap:10px;font:10.5px var(--mono);letter-spacing:.08em;color:var(--muted);margin-bottom:8px}
+.editbar i{width:7px;height:7px;border-radius:50%;background:var(--accent2);animation:blink 1.2s infinite}
+.editbar .unsaved{color:var(--accent2)}
+.bar-y{display:none;align-items:center;flex-wrap:wrap;gap:10px;border:1px solid var(--yellow);border-radius:6px;padding:6px 8px 6px 12px;margin-bottom:10px;font-size:12px;background:var(--panel);box-shadow:0 0 24px color-mix(in srgb,var(--yellow) 25%,transparent)}
+.bar-y.on{display:flex}
+.bar-y b{font:600 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--yellow)}
+.bar-y .sp{flex:1}
+.mdask .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+
+/* CodeMirror, with its own look taken away: every colour comes from the tokens, so it follows the morphs. No scroller of its own. */
+#pageBody .cm-editor{background:none;color:inherit;font:inherit}
+#pageBody .cm-editor.cm-focused{outline:0}
+#pageBody .cm-scroller{display:block!important;overflow:visible;font:inherit;line-height:inherit}
+#pageBody .cm-content{padding:0 0 var(--ibar-h,0px);min-height:0}
+.md.live .cm-line{padding:0;position:relative;min-height:1lh}
+#pageBody .cm-widgetBuffer{height:.8em;vertical-align:middle}
+#pageBody .cm-cursor,#pageBody .cm-dropCursor{border-left:1.2px solid var(--accent)}
+#pageBody .cm-selectionLayer{z-index:1!important;pointer-events:none}
+#pageBody .cm-selectionBackground{background:color-mix(in srgb,var(--accent) 26%,transparent)}
+#pageBody .cm-searchMatch{background:color-mix(in srgb,var(--blue) 26%,transparent);outline:1px solid color-mix(in srgb,var(--blue) 45%,transparent)}
+#pageBody .cm-searchMatch-selected{background:color-mix(in srgb,var(--blue) 50%,transparent)}
+#pageBody .cm-panels{background:var(--panel);color:var(--ink);border:1px solid var(--line2);border-radius:6px;margin-bottom:8px;z-index:4}
+#pageBody .cm-panels-top{top:calc(var(--rows-h,28px) + 4px)}
+#pageBody .cm-panel.cm-search{padding:6px 28px 6px 8px;font:11px var(--mono)}
+#pageBody .cm-panel.cm-search label{font:10.5px var(--mono);color:var(--muted);white-space:nowrap}
+#pageBody .cm-panel.cm-search input[type=checkbox]{accent-color:var(--accent)}
+#pageBody .cm-panel.cm-search [name=close]{top:4px;right:8px;background:none;color:var(--muted);cursor:pointer}
+#pageBody .cm-panel.cm-search [name=close]:hover{color:var(--accent)}
+#pageBody .cm-textfield{background:var(--panel2);color:var(--ink);border:1px solid var(--line2);border-radius:4px;padding:3px 6px;font:11px var(--mono);max-width:100%}
+#pageBody .cm-textfield:focus{outline:0;border-color:var(--accent)}
+#pageBody .cm-button{background:none;background-image:none;color:var(--ink);border:1px solid var(--line2);border-radius:4px;padding:3px 7px;font:600 9.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;cursor:pointer}
+#pageBody .cm-button:hover{color:var(--accent);border-color:var(--accent)}
+#pageBody .cm-button:active{background-image:none}
+
+/* Live Preview: the read view's text, line by line. Margins become padding, because CodeMirror measures lines, and a blank line stands
+   in for the gap between two blocks. Heights never depend on where the cursor is, so a sign that shows does not move the text. */
+.md.live .lp-h{font-family:var(--sans);font-weight:700;line-height:1.25}
+.md.live .lp-h1{font-size:24px;padding-top:6px} .md.live .lp-h2{font-size:17px;padding-top:12px;padding-bottom:4px;border-bottom:1px solid var(--line)} .md.live .lp-h3{font-size:14px;padding-top:12px}
+.md.live .lp-h4,.md.live .lp-h5,.md.live .lp-h6{font-size:13px;padding-top:6px}
+.md.live .lp-h2.lp-after-box,.md.live .lp-h3.lp-after-box{padding-top:7px} .md.live .lp-h1.lp-after-box,.md.live .lp-h4.lp-after-box,.md.live .lp-h5.lp-after-box,.md.live .lp-h6.lp-after-box{padding-top:1px}
+.md.live .lp-gap{line-height:10px;min-height:0}
+.md.live .lp-setext{line-height:10px;min-height:0;font-size:10px}
+.md.live .lp-sign{color:var(--dim)}
+.md.live .lp-hang{position:absolute;right:100%;padding-right:6px;white-space:pre;font-family:var(--mono);font-weight:600;font-size:.8em;line-height:inherit}
+.md.live .lp-lead,.md.live .lp-lm{position:absolute;right:calc(100% - var(--in,0px));white-space:pre}
+.md.live .lp-lead{padding-right:4px;font-family:var(--mono);font-size:10px;line-height:inherit}
+.md.live .lp-lm{padding-right:7px}
+.md.live .lp-li{padding-left:var(--in)} .md.live .lp-item{padding-top:3px}
+.md.live .chk{cursor:pointer} .md.live .lp-task{display:inline-block;width:19px;white-space:pre;overflow:hidden;vertical-align:bottom}
+.md.live .lp-hr{height:21px;line-height:21px;min-height:0}
+.md.live .lp-hr::after{content:"";position:absolute;left:0;right:0;top:50%;border-top:1px solid var(--line2)}
+.md.live .lp-hr .lp-sign{position:relative;z-index:1;background:var(--bg);padding-right:8px}
+.md.live .lp-front,.md.live .lp-ref,.md.live .lp-raw{font-family:var(--mono);font-size:12px;color:var(--dim)}
+.md.live .cur{background:color-mix(in srgb,var(--accent) 5%,transparent);box-shadow:inset 2px 0 0 var(--accent)}
+/* A text block has no box of its own, so the same mark is a layer that reaches a little left of the text: the letters keep their place and the
+   line keeps a gap to them. Each line draws its part, and only the block's first and last line round off. A sign hanging in the margin ends
+   before the mark, because it leaves the width of its space free. */
+.md.live .lp-cur::before{content:"";position:absolute;inset:0 0 0 -10px;pointer-events:none;background:color-mix(in srgb,var(--accent) 5%,transparent);box-shadow:inset 2px 0 0 var(--accent)}
+.md.live .lp-cur-top::before{border-top-left-radius:6px;border-top-right-radius:6px}
+.md.live .lp-cur-end::before{border-bottom-left-radius:6px;border-bottom-right-radius:6px}
+
+/* the boxes are the read view's own, with the gap of a blank line taken off their margin */
+.md.live .lp-box{padding:4px 0}
+.md.live .code,.md.live .call,.md.live blockquote,.md.live .tw{margin:0}
+.md.live .lp-code{font:12px/1.6 var(--mono);color:var(--ink);padding:0 18px;min-height:0}
+.md.live .lp-code.lp-fence{font:600 11px/16px var(--mono);color:var(--dim);height:16px;overflow:hidden}
+.md.live .lp-code-top{padding-top:16px} .md.live .lp-code-end{padding-bottom:16px}
+/* A table's source keeps the look of the table: the box is .tw, the header and the line of dashes are one band, each row has a thin line under it.
+   Same font size in every row, and no letter-spacing or text-transform, so the alignment by characters holds. The | are transparent but stay
+   real characters (a caret stop each); an inner one draws a faint column line from the line's top to its bottom. */
+.md.live .lp-tsrc{font:12px/20px var(--mono);color:var(--ink);padding:5px 12px;border-bottom:1px solid var(--line);min-height:0}
+.md.live .lp-tsrc-top{background:var(--panel2);font-weight:600;color:var(--muted);padding-top:3px;padding-bottom:3px;padding-right:138px;border-bottom:0} /* room for + Row and + Column, so they never cover a long header */
+.md.live .lp-tsrc-dash{line-height:13px;padding-top:0;padding-bottom:0;background:var(--panel2);color:transparent}
+.md.live .lp-tsrc-dash.lp-tsrc-on,.md.live .lp-tsrc-dash.lp-tsrc-on .lp-tpipe{color:var(--muted)}
+.md.live .lp-tsrc-end{border-bottom:0}
+.md.live .cur .lp-tsrc-top,.md.live .cur .lp-tsrc-dash{box-shadow:inset 2px 0 0 var(--accent)} /* the band covers the box's mark, so it carries its own */
+.md.live .lp-tpipe{color:transparent}
+.md.live .lp-tcol::before{content:"";position:absolute;top:0;bottom:0;width:0;border-left:1px solid var(--line2);pointer-events:none} /* the span is not positioned: the line is the box */
+.md.live .lp-tsrc-dash .lp-tcol::before{display:none}
+.md.live .lp-pad{display:inline-block}
+.md.live .lp-table{padding:4px 0} .md.live .lp-table .tw{margin:0} .md.live .lp-table tr{cursor:text}
+.md.live .lp-ct,.md.live .lp-ct-src{font:600 10.5px/1.6 var(--mono);letter-spacing:.12em;color:var(--c);padding-bottom:2px}
+.md.live .lp-ct{text-transform:uppercase}
+
+/* the insert bar floats at the bottom of the Page and folds to a pill; the menus are outside #pageBody, so they stand alone */
+#pageBody .ibar{display:flex;flex-wrap:wrap;gap:3px;align-items:center;padding:5px 6px;border:1px solid color-mix(in srgb,var(--accent) 60%,transparent);border-radius:8px;background:var(--panel);position:sticky;bottom:12px;z-index:4;width:fit-content;max-width:100%;margin:8px auto 0;box-shadow:var(--shadow),0 0 18px var(--glow)}
+#pageBody .ibar[hidden]{display:none}
+#pageBody .ibar.min>:not(.ibhide){display:none}
+#pageBody .ib{font:600 10px var(--mono);letter-spacing:.04em;background:none;border:1px solid transparent;border-radius:4px;color:var(--ink);padding:3px 7px;cursor:pointer;transition:color .25s,border-color .25s}
+#pageBody .ib:hover,#pageBody .ib:focus-visible{border-color:var(--accent);color:var(--accent);outline:0}
+#pageBody .ibb{font-weight:800}
+#pageBody .ibq{padding:0 6px;font-weight:700}
+#pageBody .ibsep{width:1px;height:16px;background:var(--line2);margin:0 3px}
+/* the display below would otherwise win over [hidden] */
+#pageBody .tblacts{position:absolute;z-index:3;display:flex;gap:4px}
+#pageBody .tblacts[hidden]{display:none}
+#pageBody .tblacts .ib{border-color:var(--line2);background:var(--panel)}
+.imenu{position:fixed;left:0;top:0;min-width:220px;max-width:calc(100vw - 16px);overflow:auto;background:var(--panel);border:1px solid var(--line2);border-radius:6px;padding:4px;z-index:65;box-shadow:var(--shadow);scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
+.imh{font:600 10.5px var(--mono);color:var(--accent);padding:4px 8px 6px;margin-bottom:4px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.imi{display:flex;gap:10px;align-items:center;padding:5px 8px;border-radius:4px;cursor:pointer;font-size:12px}
+.imi:hover,.imi.on{background:color-mix(in srgb,var(--accent) 10%,transparent);color:var(--accent)}
+.imi code{margin-left:auto;font:10px var(--mono);color:var(--dim)}
+.ime{padding:6px 8px;font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+
+/* stacked, the margin left of the text is too small to hang signs in, and the window scrolls, so the sticky line follows the window */
+@media (max-width:1100px){.md.live .lp-hang{position:static;padding-right:0} #pageBody{overflow:visible}}
+@media (prefers-reduced-motion:reduce){.editbar i{animation:none} #pageBody .ib{transition:none}}
+
+@media (max-width:520px){.md{font-size:13px}}
+
+/* Pick up where you left off: a page of its own in the Page panel. A welcome back, so it stays calm. */
+#pageBody.picking>.doc,#pageBody.picking>.empty,#pageBody.picking .ph .meta{display:none}
+#pageBody .pickpage{min-width:0;padding-bottom:40px}
+#pageBody .pickpage[hidden]{display:none}
+#pageBody .pickpage:not([hidden]){animation:pkin .45s ease-out}
+@keyframes pkin{from{opacity:0}}
+/* the header row stays in view, like the file's own, so the button that goes back is always reachable */
+#pageBody .pkh{display:flex;flex-wrap:wrap;align-items:center;gap:8px;position:sticky;top:0;z-index:6;margin-left:-12px;padding:6px 0 6px 12px;background:color-mix(in srgb,var(--bg) 70%,transparent);backdrop-filter:blur(8px)}
+#pageBody .pkacts{margin-left:auto;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+@media (min-width:1101px){#pageBody .pkh{padding-top:18px}}
+#pageBody .pickpage h1{font:700 26px var(--sans);margin:12px 0 6px}
+#pageBody .plead{color:var(--muted);margin:0 0 16px;max-width:60ch}
+#pageBody .ptips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line);border-radius:6px;background:var(--panel);margin-bottom:12px}
+#pageBody .ptip{padding:12px 14px;border-right:1px solid var(--line)} #pageBody .ptip:nth-child(3){border-right:0}
+#pageBody .ptip kbd{font:11px var(--mono);color:var(--accent);border:1px solid var(--line2);border-bottom-width:2px;border-radius:5px;padding:1px 6px}
+#pageBody .ptip b{display:block;margin:10px 0 3px;font-size:14px} #pageBody .ptip span{color:var(--muted);font-size:12.5px}
+#pageBody .ptipsend{grid-column:1/-1;display:flex;justify-content:flex-end;padding:8px 12px;border-top:1px solid var(--line)}
+@media (max-width:760px){#pageBody .ptips{grid-template-columns:minmax(0,1fr)} #pageBody .ptip{border-right:0;border-bottom:1px solid var(--line)} #pageBody .ptip:nth-child(3){border-bottom:0}}
+#pageBody .ptiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+#pageBody .ptiles+.ptiles{margin-top:12px}
+@media (max-width:560px){#pageBody .ptiles{grid-template-columns:minmax(0,1fr)}}
+#pageBody .ptiles.one{grid-template-columns:minmax(0,1fr)} /* the Backlog has a row of its own */
+/* a box: --c is its own colour (the top edge). No side padding of its own: the bar and the body carry it, so the line under the bar runs edge to edge. */
+#pageBody .ptile{--c:var(--violet);border:1px solid var(--line2);border-top:2px solid var(--c);background:var(--panel);border-radius:8px;padding:0;min-width:0}
+#pageBody .ptile.needs{--c:var(--yellow)} #pageBody .ptile.changed,#pageBody .ptile.recent{--c:var(--accent)} #pageBody .ptile.comments{--c:var(--accent2)} #pageBody .ptile.progress{--c:var(--blue)} #pageBody .ptile.backlog{--c:var(--violet)} #pageBody .ptile.parked{--c:var(--muted)}
+/* the bar is one button: chevron, title, count, and the description, which never folds away; a thin line under it, clear while folded */
+#pageBody .pth{display:grid;grid-template-columns:10px minmax(0,1fr) auto;align-items:baseline;column-gap:8px;width:100%;margin:0;background:none;border:0;border-bottom:1px solid var(--line2);border-radius:6px 6px 0 0;color:inherit;text-align:left;cursor:pointer;padding:12px 14px 10px;font:600 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;transition:border-color .2s}
+#pageBody .folded>.pth{border-bottom-color:transparent;padding-bottom:12px;border-radius:6px}
+#pageBody .pth:focus-visible{outline:1px solid var(--accent);outline-offset:-2px}
+#pageBody .chev{font-size:10px;color:var(--dim);width:10px;transition:transform .2s,color .15s;transform:rotate(90deg)}
+#pageBody .folded>.pth .chev{transform:rotate(0)}
+#pageBody .pth:hover .chev,#pageBody .pth:focus-visible .chev{color:var(--accent)}
+#pageBody .pth .tn{grid-column:3;grid-row:1;font:700 22px var(--mono);letter-spacing:0;color:var(--muted);line-height:1}
+#pageBody .pth .psub{grid-column:2/-1;grid-row:2;margin-top:2px;font:11.5px var(--sans);letter-spacing:0;text-transform:none;color:var(--dim)}
+/* the body folds: grid rows 1fr to 0fr, its padding inside the clipped box, so a folded body is exactly 0 high */
+#pageBody .pfold{display:grid;grid-template-rows:1fr;transition:grid-template-rows .22s ease-in}
+#pageBody .pclip{overflow:hidden;min-height:0}
+#pageBody .folded>.pfold{grid-template-rows:0fr}
+#pageBody .ptile>.pfold>.pclip>.ppad{padding:10px 14px 12px}
+#pageBody .prwrap{min-width:0}
+/* the Backlog: project cards, a small ✓ Done at the row's right end (on hover or focus; always at 1100 px or narrower) */
+/* the Backlog's project cards: two fixed columns, one on a narrow window; folding a card moves only the cards under it, in its own column */
+#pageBody .pcards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
+#pageBody .pcards[data-cols="1"]{grid-template-columns:minmax(0,1fr)}
+#pageBody .pcol{display:flex;flex-direction:column;gap:10px;min-width:0}
+#pageBody .pcard{border:1px solid var(--line);background:var(--panel2);border-radius:6px;padding:0 8px;min-width:0}
+#pageBody .pcard>.pth{align-items:center;padding:8px 4px;border-bottom:0;border-radius:4px}
+#pageBody .pcard>.pth .pj{color:var(--ink);overflow-wrap:anywhere}
+#pageBody .pcard>.pth .pcnt{grid-column:3;justify-self:end;font:600 10px var(--mono);letter-spacing:0;color:var(--muted);border:1px solid var(--line2);border-radius:99px;padding:0 7px;line-height:16px}
+#pageBody .pcard>.pth .pcnt.multi{color:var(--accent);border-color:var(--accent)}
+#pageBody .pcard>.pfold>.pclip>.ppad{padding:0 0 6px}
+/* a repo that holds several projects' code: a heading card with their cards inside (decision 0021) */
+#pageBody .pcard.prepo{background:none;border-style:dashed}
+#pageBody .prepo>.pfold>.pclip>.ppad{display:flex;flex-direction:column;gap:8px;padding:0 0 8px}
+#pageBody .prk{margin-left:8px;vertical-align:1px}
+#pageBody .prwrap.hasdone{position:relative}
+#pageBody .prwrap.hasdone .prow{padding-right:72px}
+#pageBody .prwrap.hasdone.wide .prow{padding-right:104px} /* Parked: To backlog is longer than ✓ Done */
+#pageBody .prdone{position:absolute;top:50%;right:4px;transform:translateY(-50%);font:600 10px var(--mono);letter-spacing:.08em;color:var(--muted);background:var(--panel2);border:1px solid var(--line2);border-radius:4px;padding:3px 7px;cursor:pointer;opacity:0;transition:opacity .15s,color .15s,border-color .15s}
+#pageBody .prwrap:hover .prdone,#pageBody .prwrap:focus-within .prdone,#pageBody .prdone:focus-visible{opacity:1}
+#pageBody .prdone:hover,#pageBody .prdone:focus-visible{color:var(--accent);border-color:var(--accent)}
+#pageBody .prdone:disabled{color:var(--dim);border-color:var(--line);cursor:default}
+@media (max-width:1100px){#pageBody .prdone{opacity:1}}
+#pageBody .prow{display:block;width:100%;text-align:left;background:none;border:0;border-radius:4px;padding:5px 6px;cursor:pointer;min-width:0;transition:background .25s}
+#pageBody .prow:hover,#pageBody .prow:focus-visible{background:color-mix(in srgb,var(--accent) 9%,transparent)}
+#pageBody .prtop{display:flex;gap:8px;align-items:center;min-width:0;font-size:12.5px}
+#pageBody .prtop .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#pageBody .prkind{flex:none;font:10px var(--mono);border:1px solid var(--line2);border-radius:3px;padding:0 5px;line-height:15px}
+#pageBody .prkind{color:var(--muted)}
+#pageBody .dot.s-project{background:var(--accent)} #pageBody .dot.s-workbench{background:var(--accent2)} #pageBody .dot.s-library{background:var(--blue)} #pageBody .dot.s-code{background:var(--violet)}
+#pageBody .prmeta{display:flex;flex-wrap:wrap;gap:0 6px;padding-left:15px;font:10px var(--mono);color:var(--dim)}
+#pageBody .prmeta>*+*::before{content:"· ";color:var(--dim)}
+#pageBody .prmeta b{font-weight:600} #pageBody .prmeta b.agent{color:var(--violet)} #pageBody .prmeta b.you{color:var(--yellow)}
+#pageBody .prep{font:11px var(--mono);color:var(--muted);padding:0 6px 8px 21px}
+#pageBody .pkmore{font:10.5px var(--mono);color:var(--dim);padding:6px 6px 0}
+#pageBody .pkfoot{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;margin-top:16px;padding-top:10px;border-top:1px solid var(--line)}
+#pageBody .pkfoot label{display:flex;align-items:center;gap:8px}
+#pageBody .pkfoot select{font-size:10px;padding:3px 6px}
+#pageBody .pkfoot .meta{font:10px var(--mono);color:var(--dim)}
+/* the button: the Needs-you count is muted, never red, so it does not feel like a to-do list */
+.pkbtn,.qibtn{display:inline-flex;align-items:center}
+.pkbtn[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.pkbtn .badge,.qibtn .badge{color:var(--muted);font:600 10px var(--mono);margin-left:6px;padding-left:6px;border-left:1px solid var(--line2);line-height:12px}
+.pkbtn .badge[hidden],.qibtn .badge[hidden]{display:none}
+.pkbtn:hover .badge,.qibtn:hover .badge{color:inherit}
+/* the Quick ideas popup (quick-ideas.js): it lives in #popups, outside the page, so nothing here is under #pageBody. A row reads like a file row of Pick up. */
+.qi-body{min-width:0}
+.qi-group+.qi-group{margin-top:16px}
+.qi-gh{margin-bottom:4px}
+.qi-wrap{position:relative;min-width:0}
+.qi-row{display:block;width:100%;text-align:left;background:none;border:0;border-radius:4px;padding:5px 72px 5px 6px;cursor:pointer;min-width:0;color:inherit;font:inherit;transition:background .25s}
+.qi-row:hover,.qi-row:focus-visible{background:color-mix(in srgb,var(--accent) 9%,transparent)}
+.qi-top{display:flex;gap:8px;align-items:baseline;min-width:0;font-size:12.5px}
+.qi-car{flex:none;width:9px;color:var(--muted);font:12px var(--mono);line-height:1}
+.qi-text{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qi-wrap.open .qi-text{white-space:pre-wrap;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+.qi-meta{display:block;padding-left:15px;font:10px var(--mono);color:var(--dim)}
+.qi-done{position:absolute;top:8px;right:4px;font:600 10px var(--mono);letter-spacing:.08em;color:var(--muted);background:var(--panel2);border:1px solid var(--line2);border-radius:4px;padding:3px 7px;cursor:pointer;opacity:0;transition:opacity .15s,color .15s,border-color .15s}
+.qi-wrap:hover .qi-done,.qi-wrap:focus-within .qi-done,.qi-done:focus-visible{opacity:1}
+.qi-done:hover,.qi-done:focus-visible{color:var(--accent);border-color:var(--accent)}
+@media (max-width:1100px){.qi-done{opacity:1}}
+.qi-empty{font-size:12.5px;color:var(--muted);padding:6px}
+@media (prefers-reduced-motion:reduce){.qi-row,.qi-done{transition:none}}
+/* with no file on the page the title row carries the button; with a file it is in the header row below */
+#pageBody:has(>.doc:not([hidden])) #pageActions .pkbtn,#pageBody.picking #pageActions .pkbtn{display:none}
+@media (prefers-reduced-motion:reduce){#pageBody .pickpage:not([hidden]){animation:none} #pageBody .prow,#pageBody .prdone,#pageBody .pfold,#pageBody .chev,#pageBody .pth{transition:none}}
+
+/* comments: pin mode, the marks and the small box. The marks lie in a layer of their own, so a table's scroll box or an <hr> cannot hide them */
+#pageBody .doc>.md{position:relative}
+#pageBody .doc.editing .pincmd,#pageBody .doc.editing .statusbtn{display:none}
+.md .blk{scroll-margin-top:calc(var(--dh-h,0px) + 8px)}
+.md.pinning .blk{cursor:pointer;outline:1px solid transparent;outline-offset:3px;transition:outline-color .15s}
+.md.pinning .blk:hover{outline-color:var(--accent)}
+.md .blk.pinhit{outline:1px solid var(--yellow);outline-offset:3px}
+.pinmarks{position:absolute;top:0;right:0;width:0;height:0;z-index:2}
+.pinset{position:absolute;right:0;display:flex;gap:3px;transform:translateY(-9px)}
+.pinmarks.hang .pinset{right:-32px;transform:translateY(2px)}
+.pin{position:relative;background:var(--panel);border:1px solid color-mix(in srgb,var(--yellow) 50%,transparent);color:var(--yellow);border-radius:99px;font:600 9.5px var(--mono);padding:1px 6px;cursor:pointer;white-space:nowrap}
+.pin .tip{display:none;position:absolute;right:0;top:20px;width:220px;background:var(--panel);border:1px solid var(--yellow);border-radius:6px;padding:8px 10px;font:12px/1.45 var(--sans);color:var(--ink);text-align:left;white-space:normal;overflow-wrap:anywhere;z-index:5;box-shadow:0 0 24px color-mix(in srgb,var(--yellow) 25%,transparent)}
+.pin:hover .tip,.pin:focus-visible .tip{display:block}
+.pin.sent{border-color:var(--violet);color:var(--violet)} .pin.done{border-color:var(--green);color:var(--green);opacity:.7} .pin.needs,.pin.review{border-color:var(--rose);color:var(--rose)}
+.pinbox{position:absolute;left:0;z-index:7;width:min(380px,100%);background:var(--panel);border:1px solid var(--yellow);border-radius:6px;padding:8px;box-shadow:0 0 24px color-mix(in srgb,var(--yellow) 25%,transparent)}
+.pinbox textarea,.cmt textarea{display:block;width:100%;resize:vertical;background:var(--panel2);border:1px solid var(--line2);border-radius:4px;color:var(--ink);font:12px/1.45 var(--sans);padding:6px 8px}
+/* the card of one comment, by its mark: the box is the frame, the card inside it (pin-card.js) shows the same as in the Map */
+.pin.cardon .tip,.pin.cardon:hover .tip,.pin.cardon:focus-visible .tip{display:none}
+.pin.cardon{background:color-mix(in srgb,currentColor 12%,var(--panel))}
+.pincard{padding:0;animation:pincard-in .15s ease-out}
+.pincard:focus{outline:0}
+.pincard .cmt{margin:0;padding:8px;border:0;border-radius:inherit;background:none}
+.pincard .cmt .del{opacity:1}
+@keyframes pincard-in{from{opacity:0;transform:translateY(-3px)}}
+.crow{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.crow:empty{display:none}
+@media (prefers-reduced-motion:reduce){.md.pinning .blk{transition:none} .pincard{animation:none}}
+
+/* The Peek (page-peek.js): a card over the Page panel, placed by script (it sits in <body>, so no panel clips it) */
+.peekveil{position:fixed;background:color-mix(in srgb,var(--bg) 55%,transparent);opacity:0;pointer-events:none;transition:opacity .25s;z-index:30}
+.peekveil.on{opacity:1;pointer-events:auto}
+.peekcard{position:fixed;display:flex;flex-direction:column;box-sizing:border-box;background:var(--panel);border:1px solid var(--line2);border-bottom:0;border-radius:12px 12px 0 0;
+  box-shadow:var(--shadow),0 0 30px color-mix(in srgb,var(--accent) 10%,transparent);opacity:0;transform:translateY(8px);pointer-events:none;
+  transition:opacity .25s,transform .3s cubic-bezier(.2,.8,.2,1);z-index:31}
+.peekveil[hidden],.peekcard[hidden]{display:none}
+.peekcard.on{opacity:1;transform:none;pointer-events:auto}
+.peekcard .ph{margin:0;padding:9px 12px;border-bottom:1px solid var(--line)}
+.peekcard .ph .h{font:600 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--accent);flex:none}
+.peekcard .ph .f{font:11px var(--mono);color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.peekcard .ph .sp{flex:1}
+.peekcard .btn{flex:none;white-space:nowrap}
+.peekcard .btn:disabled{color:var(--dim);border-color:var(--line);cursor:default}
+.peekcard .pb{overflow:auto;padding:4px 18px 0;flex:1;min-height:0}
+.peekcard .pb .md{font-size:13px}
+.peekcard .pf{padding:6px 12px;border-top:1px solid var(--line);font:10px var(--mono);color:var(--dim);display:flex;gap:12px;flex-wrap:wrap}
+@media (prefers-reduced-motion:reduce){.peekveil,.peekcard{transition:none;transform:none}}

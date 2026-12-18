@@ -1,0 +1,176 @@
+/* The Tree panel: everything inside #treeBody. Colours only through the tokens in theme.css. */
+
+/* search field: Ctrl K and + sit inside it (look C) */
+.tsearch{position:relative;display:flex;gap:6px;align-items:stretch;margin:0 14px 10px;flex:none}
+.tsearch .search{margin:0;flex:1;min-width:0;padding-right:58px}
+.tsearch .qokey{position:absolute;right:41px;top:50%;transform:translateY(-50%);font:600 9.5px var(--mono);background:var(--panel);border:1px solid var(--line2);border-bottom-width:2px;border-radius:4px;color:var(--dim);padding:1px 6px;cursor:pointer;transition:color .15s,border-color .15s}
+.tsearch .qokey:hover{color:var(--accent);border-color:var(--accent)}
+.tsearch .newbtn{width:29px;flex:none;padding:0;font:400 17px var(--mono);line-height:1;background:none;border:1px solid var(--line2);border-radius:6px;color:var(--muted);cursor:pointer;transition:color .15s,border-color .15s}
+.tsearch .newbtn:hover{border-color:var(--accent);color:var(--accent)}
+.tnone{margin:0 14px 8px;flex:none}
+.tnone[hidden]{display:none}
+
+/* the view box and its footer */
+.tv{flex:1;min-height:0;min-width:0;overflow:auto;padding:0 14px 14px}
+.tfoot{flex:none;padding:0 14px 8px}
+.tfoot:empty{display:none}
+.tv .fchips{display:flex;gap:5px;flex-wrap:wrap;margin:0 0 10px}
+.dot.s-project{background:var(--accent)} .dot.s-workbench{background:var(--accent2)} .dot.s-library{background:var(--blue)} .dot.s-pick{background:var(--rose)}
+.dot.s-workspaces{background:var(--accent)} .dot.s-code{background:var(--violet)}
+.dir{font:10px var(--mono);color:var(--dim);flex:none;max-width:48%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ct{font:10px var(--mono);color:var(--dim);flex:none}
+button.nm,button.car,button.thb{background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
+
+/* Simple */
+.tree{font-size:12.5px}
+.tn{display:flex;align-items:center;gap:6px;padding:3px 6px;border-radius:4px;cursor:pointer;border:1px solid transparent;min-width:0;width:100%;background:none;color:inherit;font:inherit;text-align:left;transition:border-color .15s,background-color .15s}
+.tn:hover{border-color:var(--line2)}
+.tn .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tn .car,.tsec .car{width:12px;color:var(--dim);font:10px var(--mono);flex:none}
+button.car:hover{color:var(--accent)}
+.tsec{display:flex;align-items:center;gap:6px;margin:10px 0 4px;padding:2px 6px;border-radius:4px;min-width:0;font:600 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.tsec .nm{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:inherit;text-transform:inherit}
+.tsec .ct{margin-left:2px}
+.tsec .nm:hover,.tn .nm:hover,.tgrp .nm:hover,.lname:hover,.tarm:hover{color:var(--accent)}
+.tgrp{display:flex;align-items:center;gap:6px;min-width:0;border-radius:4px;cursor:pointer;font:600 9.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim);padding:4px 6px 1px;margin:0}
+.tgrp .car{width:12px;font:10px var(--mono);letter-spacing:0;flex:none}
+.tgrp button.nm{letter-spacing:inherit;text-transform:inherit}
+/* one level is 13 px: the guide line runs under the parent's caret; a section is a heading, so its content stays flush left */
+.tkids{padding-left:1px;border-left:1px solid var(--line);margin-left:11px}
+.tkids.tsk{padding-left:0;border-left:0;margin-left:0}
+.tn.file .nm{font-size:12.5px}
+.tnote{padding:2px 6px 4px 28px}
+.tn.sel{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 7%,transparent)}
+
+/* Cascade: three columns and the wires between them */
+.casc{position:relative;display:grid;grid-template-columns:repeat(3,minmax(150px,1fr));min-height:100%}
+.ccol{position:relative;z-index:1;display:flex;flex-direction:column;gap:8px;min-width:0;padding:4px 22px 16px 0}
+.ccol .ch{font:600 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.cbox{display:flex;align-items:center;gap:7px;min-width:0;width:100%;border:1px solid var(--line2);background:var(--panel);border-radius:6px;padding:7px 10px;cursor:pointer;font:inherit;font-size:12.5px;color:var(--ink);text-align:left;transition:border-color .15s,box-shadow .15s}
+.cbox .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cbox:hover{border-color:color-mix(in srgb,var(--accent) 60%,transparent)}
+.cbox.on{border-color:var(--accent);box-shadow:0 0 18px var(--glow)}
+.cbox.sel{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 7%,transparent)}
+.cgrp{font:600 9.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin-top:4px}
+.wires{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.wire{fill:none;stroke:var(--line2);stroke-width:1.5;stroke-linecap:round}
+.wire.lit{stroke:var(--accent);filter:drop-shadow(0 0 4px var(--glow))}
+
+/* Lanes: one per project or source, four columns of time */
+.lanes{min-width:0}
+.lhead,.lane{display:grid;grid-template-columns:130px repeat(4,minmax(150px,1fr));gap:8px;min-width:740px}
+.lhead{position:sticky;top:0;z-index:2;background:var(--bg);padding:6px 0 8px;border-bottom:1px solid var(--line)}
+.lhead div{font:600 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.lhead div.nowcol{color:var(--accent)}
+.lane{padding:8px 0;border-bottom:1px solid var(--line)}
+.lname{display:flex;flex-direction:column;gap:4px;padding-top:4px;min-width:0;cursor:pointer;font:600 11px var(--mono);letter-spacing:.06em;border-radius:4px}
+.lname .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lname .dot{display:inline-block;margin-right:6px}
+.lnote{grid-column:2 / -1;padding-top:4px}
+.lcell{display:flex;flex-direction:column;gap:6px;min-width:0}
+.lcard{display:block;width:100%;border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:6px 9px;cursor:pointer;font:inherit;font-size:12px;color:var(--ink);text-align:left;min-width:0;transition:border-color .15s}
+.lcard:hover{border-color:var(--accent)}
+.lcard .top{display:flex;gap:6px;align-items:center;min-width:0}
+.lcard .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lcard .by{font:10px var(--mono);color:var(--muted);margin-top:2px}
+.lcard.sel{border-color:var(--accent)}
+
+/* Table */
+.ltools{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin-bottom:10px}
+.ltools .fchips{margin:0}
+.ltools .right{margin-left:auto}
+.tscroll{min-width:0;overflow-x:auto}
+@media (min-width:1101px){ /* one box scrolls both ways, or the sticky header sticks to the wrong one */
+  .tv:has(>.tscroll){display:flex;flex-direction:column;overflow:hidden}
+  .tscroll{flex:1;min-height:0;overflow:auto}
+}
+.ttab{width:100%;border-collapse:collapse;font-size:12px;min-width:640px}
+.ttab th{position:sticky;top:0;z-index:1;background:var(--bg);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line2);white-space:nowrap}
+.ttab .thb{font:600 9.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.ttab .thb:hover,.ttab th.on .thb{color:var(--accent)}
+.ttab td{padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap;max-width:260px;overflow:hidden;text-overflow:ellipsis}
+.ttab td .dir{display:inline-block;vertical-align:baseline;margin-left:6px;max-width:120px}
+.ttab tbody tr[data-file]{cursor:pointer}
+.ttab tbody tr[data-file]:hover td{background:color-mix(in srgb,var(--accent) 5%,transparent)}
+.ttab td.tarm{cursor:pointer;text-decoration:underline dotted var(--dim)}
+.ttab .dimv{color:var(--dim)}
+.ttab td.empty{white-space:normal}
+
+/* marks, one rule for every view */
+#treeBody .hit .nm,#treeBody tr.hit td:first-child{color:var(--accent)}
+#treeBody .cbox.hit,#treeBody .lcard.hit{border-color:var(--accent)}
+#treeBody.q .tn.file:not(.hit),#treeBody.q .cbox[data-file]:not(.hit),#treeBody.q .lcard:not(.hit),#treeBody.q tr[data-file]:not(.hit){opacity:.35}
+#treeBody .arm,#treeBody .arm .nm{color:var(--accent)}
+#treeBody .tn.arm,#treeBody .tsec.arm,#treeBody .tgrp.arm,#treeBody .lname.arm{background:color-mix(in srgb,var(--accent) 10%,transparent)}
+#treeBody .cbox.arm{border-color:var(--accent);box-shadow:0 0 14px var(--glow)}
+#treeBody td.arm{background:color-mix(in srgb,var(--accent) 10%,transparent)}
+#treeBody .tn.inarm,#treeBody .cbox.inarm,#treeBody .lcard.inarm{box-shadow:inset 2px 0 0 var(--accent)}
+#treeBody tr.inarm td:first-child{box-shadow:inset 2px 0 0 var(--accent)}
+#treeBody .peek{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent)}
+#treeBody tr.peek td{background:color-mix(in srgb,var(--accent) 12%,transparent)}
+#treeBody tr.sel td{background:color-mix(in srgb,var(--accent) 9%,transparent)}
+
+/* quick open: a lens over the Tree */
+.qo{position:fixed;inset:0;display:none;justify-content:center;align-items:flex-start;padding:12vh 16px 16px;background:color-mix(in srgb,var(--bg) 14%,transparent);z-index:60}
+.qo.on{display:flex}
+.qob{width:min(560px,94vw);background:var(--panel);border:1px solid var(--accent);border-radius:8px;box-shadow:0 0 40px var(--glow);overflow:hidden;align-self:flex-start}
+.qob input{width:100%;border:0;border-bottom:1px solid var(--line2);background:transparent;color:var(--ink);font:14px var(--sans);padding:12px 14px;outline:0}
+.qol{max-height:50vh;overflow:auto;padding:6px}
+.qoi{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:4px;cursor:pointer;font-size:12.5px;min-width:0}
+.qoi.on,.qoi:hover{background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.qoi .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qoi .where{font:10px var(--mono);color:var(--dim);white-space:nowrap}
+.qopick .nm{font-weight:700}
+.qoh{font:600 9.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);padding:8px 8px 2px}
+.qof{font:600 9.5px var(--mono);letter-spacing:.08em;color:var(--dim);padding:6px 12px;border-top:1px solid var(--line);text-transform:uppercase}
+.qol .empty{padding:8px 10px}
+
+/* stacked: the Tree grows with the page; Cascade, Lanes and Table scroll inside their own box */
+@media (max-width:1100px){
+  #treeBody{min-width:0}
+  .tv{overflow:visible}
+  .tv[data-v="cascade"],.tv[data-v="lanes"]{overflow-x:auto}
+  .qo{padding-top:8vh}
+}
+
+@media (prefers-reduced-motion:reduce){
+  .tn,.cbox,.lcard,.tsearch .qokey,.tsearch .newbtn{transition:none}
+}
+
+/* Lanes: files that changed since the last visit get a quiet dot, and say who changed them */
+.lcard{position:relative}
+.lcard.new::after{content:"";position:absolute;top:-3px;right:-3px;width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px var(--glow)}
+.lcard .by b{font-weight:600} .lcard .by b.agent{color:var(--violet)} .lcard .by b.you{color:var(--yellow)}
+.ltools .tog[aria-pressed]{margin:0}
+
+/* + New: the menu under the + and the small panel after it */
+.nmenu{position:fixed;min-width:250px;max-width:calc(100vw - 16px);background:var(--panel);border:1px solid var(--line2);border-radius:6px;padding:4px;z-index:65;box-shadow:var(--shadow)}
+.nitem{display:flex;gap:12px;align-items:baseline;justify-content:space-between;width:100%;text-align:left;background:none;border:0;border-radius:4px;padding:6px 9px;cursor:pointer;font-size:12.5px;transition:background .2s,color .2s}
+.nitem:hover,.nitem:focus-visible{background:color-mix(in srgb,var(--accent) 10%,transparent);color:var(--accent);outline:0}
+.nitem .nto{font:10.5px var(--mono);color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.nitem:hover .nto,.nitem:focus-visible .nto{color:var(--muted)}
+.newbtn[aria-expanded="true"]{border-color:var(--accent);color:var(--accent)}
+.npanel{display:flex;flex-direction:column;gap:12px;min-width:0}
+.nrow{display:flex;flex-direction:column;gap:5px;min-width:0}
+.npanel input,.npanel textarea,.npanel select{width:100%;max-width:100%;min-width:0;font:13px var(--sans);color:var(--ink);background:var(--panel2);border:1px solid var(--line2);border-radius:4px;padding:7px 9px}
+.npanel textarea{resize:vertical;min-height:70px;font-family:var(--sans)}
+.npanel select{font:600 10.5px var(--mono);text-transform:none;letter-spacing:.04em}
+.npanel input:focus,.npanel textarea:focus,.npanel select:focus{outline:0;border-color:var(--accent)}
+.nline{font:11px var(--mono);color:var(--muted);overflow-wrap:anywhere;line-height:1.5}
+.nerr{font-size:12px;color:var(--yellow);border:1px solid color-mix(in srgb,var(--yellow) 45%,transparent);border-radius:6px;padding:6px 10px;overflow-wrap:anywhere}
+.nerr[hidden]{display:none}
+.nact{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.nact .sp{flex:1}
+.nact .btn:disabled{color:var(--dim);border-color:var(--line);cursor:default}
+@media (prefers-reduced-motion:reduce){.nitem{transition:none}}
+
+/* Code and Workspaces sections (decision 0021) */
+.tn.tdir .nm{font-family:var(--mono);font-size:11.5px}
+/* a narrow Tree: the name keeps its room, the chips and links shrink first (decision 0021) */
+.tn.tdir .nm,.tn:has(.tlink) .nm{flex:1 0 auto;max-width:100%}
+.tn.tdir .src,.tn .tlink{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tlink{background:none;border:1px solid var(--line2);border-radius:99px;padding:0 6px;font:600 8.5px var(--mono);letter-spacing:.06em;color:var(--muted);cursor:pointer;flex:none}
+.tlink:hover,.tlink:focus-visible{color:var(--accent);border-color:var(--accent)}
+#treeBody .tlink.arm{background:none}
+.tn.file.ignored .nm,.cbox.ignored .nm{opacity:.5}
+.ign{font:600 8px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--dim);border:1px dashed var(--line2);border-radius:3px;padding:0 3px;flex:none}

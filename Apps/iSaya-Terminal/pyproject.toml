@@ -1,0 +1,27 @@
+[project]
+name = "isaya-terminal"
+version = "0.1.0"
+description = "A live, local dashboard for AI coding agents: sessions, plans, files and previews around an animated 3D design."
+readme = "README.md"
+license = { file = "LICENSE.md" }
+authors = [{ name = "iSayaGen" }]
+requires-python = ">=3.11"
+dependencies = []  # the dashboard itself uses only the Python standard library
+
+[project.optional-dependencies]
+audio = ["numpy", "soundcard"]  # music visualizer (isaya_terminal/audio_capture.py, Windows WASAPI loopback)
+dev = ["pytest"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 140  # the code keeps long lines on purpose; E501 is not selected anyway
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "B"]  # ruff's defaults plus bugbear
+ignore = ["B905"]  # zip(strict=) would add a new failure mode; not a fix
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["F811"]  # pytest fixtures imported from another test file look like redefinitions

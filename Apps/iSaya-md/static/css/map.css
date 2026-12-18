@@ -1,0 +1,87 @@
+/* The Map panel: everything here sits inside #mapBody (and #pMap for the Wide state), so no shared class is restyled elsewhere.
+   Colours only through the tokens. #pMap gets .wide and .folded from layout.js. */
+#pMap:not(.wide) #mapBody{flex:none} /* Normal: the sphere and what is under it scroll together in the panel */
+
+#mapBody .mapc{width:100%;aspect-ratio:1;display:block;cursor:grab;flex:none;min-height:0;object-fit:contain;touch-action:pan-y} /* object-fit: the picture keeps its shape while the columns glide */
+#mapBody .mapc.drag{cursor:grabbing}
+#mapBody .mapc[hidden],#mapBody .mapnone[hidden]{display:none}
+#mapBody .mapnone{text-align:center;padding:48px 0}
+#pMap.wide #mapBody .mapc{aspect-ratio:auto;flex:1;min-height:300px}
+
+#mapBody .ufrow{display:none;flex-wrap:wrap;gap:8px 12px;align-items:center}
+#pMap.wide #mapBody .ufrow{display:flex}
+#pMap.wide #mapBody .ufrow.none{display:none}
+#mapBody .unf{display:flex;align-items:center;gap:8px}
+#mapBody .unf input{accent-color:var(--accent);width:120px;max-width:100%}
+
+#mapBody .armhint{font:600 9.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim);text-align:center;overflow-wrap:anywhere}
+#mapBody .armhint b{color:var(--accent);font-weight:600}
+
+#mapBody .sync{display:flex;align-items:center;gap:6px;font:600 9.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);justify-content:center;margin-top:6px;text-align:center}
+#mapBody .sync i{width:6px;height:6px;border-radius:50%;background:var(--green);flex:none}
+#mapBody .sync.off i{background:var(--dim)}
+
+#mapBody .where{display:flex;align-items:center;gap:8px;justify-content:center;flex-wrap:wrap}
+#mapBody .where select{font-size:9.5px;padding:3px 6px;max-width:100%}
+
+#mapBody .msecs{margin-top:4px}
+#pMap.wide #mapBody .msecs{display:none}
+#mapBody .msec{border-top:1px solid var(--line);padding:8px 0}
+#mapBody .msh{display:flex;width:100%;align-items:center;gap:8px;background:none;border:0;color:var(--ink);font:600 12px var(--mono);letter-spacing:.18em;text-transform:uppercase;padding:2px 0 8px;cursor:pointer;text-align:left}
+#mapBody .msh::before{content:"▾";color:var(--dim);font-size:10px}
+#mapBody .msec.closed .msh::before{content:"▸"}
+#mapBody .msec.closed>:not(.msh){display:none}
+#mapBody .msh .meta{margin-left:auto;font:10.5px var(--mono);color:var(--muted);letter-spacing:.08em}
+#mapBody .msec [hidden]{display:none}
+
+#mapBody .olist{display:flex;flex-direction:column;gap:2px;font-size:12px}
+#mapBody .oline{background:none;border:0;text-align:left;color:var(--muted);cursor:pointer;padding:1px 0;overflow-wrap:anywhere}
+#mapBody .oline:hover{color:var(--accent)}
+
+#mapBody .mlink{display:flex;gap:6px;align-items:center;width:100%;background:none;border:0;text-align:left;font-size:12px;padding:2px 0;color:var(--muted);min-width:0}
+#mapBody button.mlink{cursor:pointer}
+#mapBody button.mlink:hover{color:var(--accent)}
+#mapBody .mlink .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#mapBody .mlink .arrow{flex:none;color:var(--dim)}
+#mapBody .mlink.dim{color:var(--dim)}
+#mapBody .mlink.cand{padding-left:22px}
+
+/* Stacked (1100 px and narrower): the panels sit under each other, so the sphere is capped instead of growing as wide as the page */
+@media (max-width:1100px){
+  #mapBody .mapc{max-height:min(75vh,620px)}
+  #pMap.wide #mapBody .mapc{flex:none;height:min(75vh,620px)}
+}
+
+/* comments */
+.cmt{border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:7px 10px;margin-bottom:6px;font-size:12px;overflow-wrap:anywhere;transition:border-color .15s}
+#mapBody .cmt{cursor:pointer}
+.cmt.off{border-style:dashed}
+#mapBody .cmt.off{cursor:default}
+.cmt .who{font:600 9.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--yellow)}
+.cmt .ex{display:block;width:100%;background:none;border:0;padding:0;margin-top:3px;text-align:left;font:11px var(--mono);color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cmt button.ex:not(:disabled){cursor:pointer}
+.cmt .txt{margin-top:3px;white-space:pre-wrap}
+.cmt .del{float:right;background:none;border:0;color:var(--dim);cursor:pointer;font-size:12px;opacity:0;transition:opacity .15s}
+.cmt:hover .del,.cmt .del:focus-visible,.cmt.off .del{opacity:1}
+.cmt .del:hover{color:var(--rose)}
+.cmt.done{opacity:.6} .cmt.done .txt{text-decoration:line-through}
+.cmt .rep{margin-top:5px;font:11px var(--mono);color:var(--muted)}
+.pst{margin-left:6px;font:600 8.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;padding:0 5px;border-radius:3px;border:1px solid var(--line2);color:var(--muted)}
+.pst.open{color:var(--yellow);border-color:color-mix(in srgb,var(--yellow) 40%,transparent)} .pst.sent{color:var(--violet);border-color:color-mix(in srgb,var(--violet) 40%,transparent)}
+.pst.done{color:var(--green);border-color:color-mix(in srgb,var(--green) 40%,transparent)} .pst.needs,.pst.review{color:var(--rose);border-color:color-mix(in srgb,var(--rose) 40%,transparent)}
+.pinnote{display:flex;flex-wrap:wrap;align-items:center;gap:6px;color:var(--muted);font-size:12px;margin-bottom:6px}
+.pinnotes:empty{display:none}
+#mapBody .pinlostrow{margin-top:6px}
+.pinlost{display:flex;flex-direction:column;gap:10px}
+.pingroup{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0}
+.pingroup .cmt{width:100%;margin:0}
+.pinpath{font:10.5px var(--mono);color:var(--dim);word-break:break-all}
+.pinfind{width:100%;margin:8px 0;background:var(--panel2);border:1px solid var(--line2);border-radius:4px;color:var(--ink);font:12px var(--sans);padding:5px 8px}
+.handp .mrow{margin:12px 0} .handp .mrow:first-child{margin-top:0} .handp .mrow>.lbl{display:block;margin-bottom:5px}
+.hfolder{font:600 12px var(--mono);color:var(--accent);background:var(--panel2);border:1px solid var(--line2);border-radius:4px;padding:6px 8px;word-break:break-all}
+.hwhy{font-size:11.5px;color:var(--muted);margin-top:5px} .hwhy.hwarn{color:var(--yellow)}
+.handp select{display:block;width:100%;margin-top:6px;background:var(--panel2);border:1px solid var(--line2);border-radius:4px;color:var(--ink);font:12px var(--sans);padding:5px 8px}
+.pchk{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;padding:4px 0;cursor:pointer;overflow-wrap:anywhere} .pchk input{accent-color:var(--violet);margin-top:3px;flex:none} .pchk .txt{white-space:pre-wrap;color:var(--muted)}
+.hprompt{display:block;width:100%;min-height:170px;font:11.5px/1.55 var(--mono);color:var(--ink);background:var(--panel2);border:1px solid var(--line2);border-radius:6px;padding:8px 10px;resize:vertical}
+.handp .mact{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center} .handp .hgap{flex:1}
+@media (prefers-reduced-motion:reduce){.cmt,.cmt .del{transition:none}}

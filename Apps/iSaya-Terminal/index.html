@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__ISAYA_NAME__ Terminal</title>
+<meta name="isaya-token" content="__ISAYA_TOKEN__">
+<meta name="isaya-app" content="__ISAYA_APP__">
+<meta name="isaya-ask-name" content="__ISAYA_ASK_NAME__">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<script src="/core/retry.js"></script>
+<script src="/static/journey.js"></script>
+<script>
+  // Design choice: saved per app window (Designs panel). A running journey goes by the clock, so it paints right at once.
+  (() => { let t = "sphere"; try { t = localStorage.getItem("isaya-theme") || t; } catch {}
+    try { const J = JSON.parse(localStorage.getItem("isaya-journey")); if (J.on && J.list.length > 1) t = J.list[journeyPosition(journeyOf(J, J.list), Date.now()).from] || t; } catch {}
+    const cloud = ["planet","helix","earth","horizon","crystal","nebula","armillary","tesseract","dandelion","cipher","spire","firewall","torus","pyramid","mobius","vortex","octa","orb_moons","orb_torus","orb_atom","orb_dice","orb_pulsar","orb_seed","orb_stars","orb_sound","orb_nautilus","orb_yarn","orb_bloom","ember","wormhole","solar","embercore","knot","sea","gyro"];
+    if (!["sphere", ...cloud].includes(t)) t = "sphere"; // a saved design that no longer exists falls back to the sphere
+    document.documentElement.dataset.theme = t; if (cloud.includes(t)) document.documentElement.dataset.cloud = "1"; })();
+</script>
+<link rel="stylesheet" href="/core/tokens.css">
+<link rel="stylesheet" href="/static/isaya.css">
+</head>
+<body>
+<div class="os">
+  <!-- LEFT -->
+  <div class="col left">
+    <section class="panel" style="--w:38">
+      <div class="ph"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg><h2>Sessions</h2><span class="meta" id="sessMeta"></span></div>
+      <div class="scroll" id="sessions"><div class="empty">No sessions yet.</div></div>
+    </section>
+    <section class="panel" style="--w:24">
+      <div class="ph"><svg class="ico" viewBox="0 0 24 24"><path d="M3 7h6l2 2h10v10H3z"/></svg><h2>Projects</h2><span class="meta" id="projMeta"></span></div>
+      <div class="scroll" id="projects"></div>
+    </section>
+    <section class="panel" style="--w:24">
+      <div class="ph"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><h2>Later</h2><span class="meta" id="laterMeta"></span></div>
+      <div class="lt-add"><input id="laterIn" type="text" maxlength="2000" placeholder="Park an idea for later… (Enter)"></div>
+      <div class="scroll" id="later"><div class="empty">Ideas you park (here or with /note) wait here.</div></div>
+      <div class="lt-foot"><button class="btn" id="laterCopy" title="Copy the ticked ideas (or all open ones) as one request for your agent">Copy for agent</button><button class="btn" id="laterClear" title="Remove finished ideas">Clear done</button><button class="btn" id="laterUndo" title="Nothing deleted to bring back" disabled>Undo</button></div>
+    </section>
+    <section class="panel" style="--w:30">
+      <div class="ph"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="11" rx="1"/><rect x="17" y="4" width="4" height="7" rx="1"/></svg><h2>Board</h2><span class="meta" id="boardMeta"></span></div>
+      <div class="scroll" id="boardPanel"><div class="empty">Every session by state appears here.</div></div>
+    </section>
+    <section class="panel grow" style="--w:40">
+      <div class="ph"><svg class="ico" viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><h2>Live Feed</h2><span class="meta" id="feedMeta">all sessions</span></div>
+      <div class="fchips" id="feedChips"></div><div class="scroll" id="feed"><div class="empty">Waiting for your agent to do something…</div></div>
+    </section>
+  </div>
+
+  <!-- CENTRE -->
+  <div class="centre">
+    <div class="title">
+      <h1><img class="logo" src="/icon.svg" alt=""><button id="myName" title="Change the name of your iSaya apps">__ISAYA_NAME__</button> <span>Terminal</span></h1>
+      <div class="by" id="by">Live Desk</div>
+      <div class="tools">
+        <button id="tSound" title="Sound on finish"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></button>
+        <button id="tTheme" title="Designs"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 100 18c1 0 1.5-.8 1.5-1.6 0-.5-.3-.9-.3-1.4 0-.8.7-1.5 1.5-1.5H17a4 4 0 004-4c0-4.4-4-7.5-9-7.5z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="14.5" cy="7" r="1"/><circle cx="17" cy="11" r="1"/></svg></button>
+        <button id="tRing" title="Ring shows tool counts. Click for the iSaya apps"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><rect x="8" y="8" width="3.2" height="3.2" rx=".6"/><rect x="12.8" y="8" width="3.2" height="3.2" rx=".6"/><rect x="8" y="12.8" width="3.2" height="3.2" rx=".6"/><rect x="12.8" y="12.8" width="3.2" height="3.2" rx=".6"/></svg></button>
+        <button id="tColor"title="Colour scheme" style="display:none"><svg viewBox="0 0 24 24"><path d="M12 3s6 6.5 6 11a6 6 0 01-12 0c0-4.5 6-11 6-11z"/><path d="M9 14a3 3 0 003 3"/></svg></button>
+        <button id="tMusic" title="Music visualizer (V): the design moves with the music playing on this computer"><svg viewBox="0 0 24 24"><path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 7v10M21 12h0"/></svg></button>
+        <button id="tUsage" title="Token usage (U): which projects, sessions and skills cost the most"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></button>
+        <button id="tDisk" title="Disk space: what iSaya and your agent keep on your drive"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></button>
+        <button id="tHealth" class="health" style="display:none" title="Errors"><svg viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg><i></i></button>
+        <button id="tDay" title="Today's summary (Y)"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h3M8 17h6"/></svg></button>
+        <button id="tInfo" title="What is this? A quick look at the main parts"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg></button>
+      </div>
+    </div>
+    <div class="stage" id="stage">
+      <canvas id="orb"></canvas><canvas id="orb2"></canvas>
+      <div class="ring" id="ring"></div>
+      <div class="inspect" id="inspect"><span class="x" onclick="this.parentNode.style.display='none'">✕</span><div class="k" id="inK"></div><h3 id="inT"></h3><p id="inD"></p></div>
+      <div class="legend" id="legend"></div>
+      <div class="status" id="status">connecting…</div>
+      <div class="offline" id="offline"></div>
+      <div class="zoomhud" id="zoomhud"><span>Depth</span><div class="bar"><i></i></div><b>0% · Orbit</b><span class="hint">scroll to fly in · drag to turn · double-click to return</span></div>
+    </div>
+  </div>
+
+  <!-- RIGHT -->
+  <div class="col right">
+    <section class="panel" style="--w:26">
+      <div class="ph"><svg class="ico" viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg><h2>Finished</h2><span class="meta" id="doneMeta"></span></div>
+      <div class="scroll done" id="done"><div class="empty">Finished tasks land here.</div></div>
+    </section>
+    <section class="panel" style="--w:26">
+      <div class="ph"><svg class="ico" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg><h2>Skills Deck</h2><span class="meta">click = copy</span></div>
+      <div class="scroll deck" id="deck"></div>
+    </section>
+    <section class="panel" style="--w:24">
+      <div class="ph"><svg class="ico" viewBox="0 0 24 24"><path d="M12 2l3 6 6 1-4.5 4.5 1 6.5L12 17l-5.5 3 1-6.5L3 9l6-1z"/></svg><h2>Mods</h2><span class="meta" id="modMeta"></span></div>
+      <div class="scroll" id="mods"></div>
+    </section>
+    <section class="panel grow" style="--w:40">
+      <div class="ph"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg><h2>Previews</h2><span class="meta" id="pvMeta"></span><button class="btn" id="pvAll" title="Show every viewable file in the project folders, also ones no session wrote">All files</button></div>
+      <div class="pvtools"><input id="pvQ" type="search" placeholder="Search files…"><span id="pvTypes"></span></div><div class="scroll"><div class="gallery" id="gallery"></div><div class="empty" id="galEmpty">HTML, images and SVGs your agent creates show up here.</div></div>
+    </section>
+  </div>
+</div>
+<div class="scrim" id="scrim"></div>
+<div class="colorpop" id="colorPop"></div><div class="colorpop musicpop" id="musicPop"></div>
+<div class="themes" id="themes">
+  <div class="ph"><h2>Designs</h2><span class="meta"><a href="#" id="othersLink" style="color:var(--accent);display:none"></a><span id="othersSep" style="display:none"> · </span></span><button class="btn" style="margin-left:10px" onclick="toggleThemes(false)">Close</button></div>
+  <div class="tg" id="themeGrid"></div>
+</div>
+<div class="tip" id="tip"></div>
+<dialog id="dlg"><div class="head"><b id="dlgTitle"></b><span style="flex:1"></span><span id="dlgTools"></span><button class="btn" onclick="dlg.close()">Close</button></div><div id="dlgBody"></div></dialog>
+
+<script src="/static/1-data.js"></script>
+<script src="/static/2-designs.js"></script>
+<script src="/static/3-panels.js"></script>
+<script src="/static/4-engine.js"></script>
+<script src="/static/5-ui.js"></script>
+<script src="/static/6-tools.js"></script>
+<script src="/static/7-board.js"></script>
+</body>
+</html>

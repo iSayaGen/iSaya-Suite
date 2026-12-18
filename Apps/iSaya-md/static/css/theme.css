@@ -1,0 +1,91 @@
+/* The iSaya theme: fonts, tokens, base and shared components. The only literal colours are the tokens in :root. */
+:root{
+  --glow:color-mix(in srgb,var(--accent) 30%,transparent);
+  --dots:color-mix(in srgb,var(--ink) 4%,transparent);
+  --shadow:0 20px 60px rgba(0,0,0,.55);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:13px/1.45 var(--sans);overflow:hidden;
+  background-image:radial-gradient(circle at 50% 45%,color-mix(in srgb,var(--accent) 6%,transparent),transparent 55%),radial-gradient(var(--dots) 1px,transparent 1px);
+  background-size:auto,18px 18px}
+button{font:inherit;color:inherit}
+:focus-visible{outline:1px solid var(--accent);outline-offset:2px}
+@keyframes in{from{opacity:0;transform:translateY(-4px)}}
+@keyframes blink{50%{opacity:.35}}
+
+/* type and small parts */
+.sub{font:10.5px var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+.lbl{font:600 9.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.empty{color:var(--dim);font-size:12px;padding:4px 0}
+.dot{width:7px;height:7px;border-radius:50%;flex:none}
+.kbd{font:600 9.5px var(--mono);border:1px solid var(--line2);border-radius:3px;padding:0 4px;color:var(--muted);white-space:nowrap}
+.tag{font:600 9.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;padding:2px 6px;border-radius:3px;white-space:nowrap}
+.src{font:600 8.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;border:1px solid var(--line2);border-radius:3px;padding:0 4px;color:var(--muted);flex:none}
+.src.repo{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 40%,transparent)}
+
+/* panel heading row */
+.ph{display:flex;align-items:center;gap:8px;margin-bottom:10px;min-width:0}
+.ph h2{margin:0;font:600 12.5px var(--mono);letter-spacing:.18em;text-transform:uppercase}
+.ph .meta{margin-left:auto;font:10.5px var(--mono);color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+.ph svg{width:14px;height:14px;stroke:var(--ink);fill:none;stroke-width:1.8;flex:none}
+
+/* controls */
+select,.btn{font:600 10.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink);background:var(--panel2);border:1px solid var(--line2);border-radius:4px;padding:5px 9px;cursor:pointer}
+.btn{background:transparent;transition:color .15s,border-color .15s}
+.btn:hover,.btn.on,select:hover{border-color:var(--accent);color:var(--accent)}
+.btn.cmd:hover{border-color:var(--violet);color:var(--violet)}
+.mini-btn{font:600 10.5px var(--mono);background:none;border:1px solid var(--line2);border-radius:4px;color:var(--ink);padding:0 7px;cursor:pointer;line-height:18px}
+.mini-btn:hover{border-color:var(--accent);color:var(--accent)}
+.x{background:none;border:0;color:var(--muted);cursor:pointer;font-size:14px;padding:2px 6px} .x:hover{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:4px;overflow:hidden;margin-bottom:10px;flex:none}
+.seg button{font:600 9.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;background:none;border:0;border-right:1px solid var(--line2);color:var(--muted);padding:4px 9px;cursor:pointer}
+.seg button:last-child{border-right:0} .seg button:hover{color:var(--accent)} .seg button.on{color:var(--bg);background:var(--accent)}
+.seg.small{margin:0}
+.pinbtn{background:none;border:1px solid transparent;border-radius:4px;padding:1px 3px;cursor:pointer;display:inline-flex;margin-left:auto}
+.ph .meta+.pinbtn,.seg+.pinbtn{margin-left:6px}
+.pinbtn svg{width:13px;height:13px;stroke:var(--dim)} .pinbtn:hover svg{stroke:var(--accent)} .pinbtn.on{border-color:var(--line2)} .pinbtn.on svg{stroke:var(--accent);fill:color-mix(in srgb,var(--accent) 25%,transparent)}
+.fchip{font:600 9.5px var(--mono);letter-spacing:.06em;background:none;color:var(--muted);border:1px solid var(--line2);border-radius:99px;padding:2px 8px;cursor:pointer}
+.fchip:hover,.fchip.on{color:var(--accent);border-color:var(--accent)}
+.tog{width:28px;height:16px;border-radius:99px;border:1px solid var(--line2);background:var(--panel2);position:relative;cursor:pointer;padding:0;flex:none;transition:border-color .2s}
+.tog i{position:absolute;top:2px;left:2px;width:10px;height:10px;border-radius:50%;background:var(--dim);transition:left .2s,background .2s}
+.tog.on{border-color:var(--green)} .tog.on i{left:14px;background:var(--green)}
+.search{width:100%;font:12px var(--sans);color:var(--ink);background:var(--panel2);border:1px solid var(--line2);border-radius:6px;padding:6px 9px}
+.search::placeholder{color:var(--dim)}
+
+/* states */
+.errbox{border:1px solid color-mix(in srgb,var(--rose) 50%,transparent);border-radius:6px;padding:12px 14px;margin:10px 0;background:color-mix(in srgb,var(--rose) 6%,transparent);font-size:12.5px}
+.errbox b{font:600 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--rose);display:block;margin-bottom:4px}
+.errbox .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.offline{border:1px dashed var(--line2);border-radius:6px;padding:10px 12px;font-size:12px;color:var(--muted)}
+.offline code{display:block;margin-top:6px;font:600 11px var(--mono);color:var(--accent);background:var(--panel2);border-radius:4px;padding:5px 8px;overflow-x:auto;white-space:nowrap}
+
+/* popup */
+.popwin{position:fixed;left:50%;top:9vh;transform:translateX(-50%);width:min(640px,92vw);max-height:80vh;display:flex;flex-direction:column;z-index:70;
+  background:linear-gradient(var(--panel),var(--panel)),var(--bg);backdrop-filter:blur(8px);border:1px solid var(--line2);border-radius:12px;box-shadow:var(--shadow);animation:popin .25s}
+@keyframes popin{from{opacity:0;transform:translate(-50%,-4px)}}
+.popwin:focus{outline:0}
+.pw-h{display:flex;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
+.pw-h b{font:600 11px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
+.pw-x{margin-left:auto;background:none;border:0;color:var(--muted);cursor:pointer;font-size:14px} .pw-x:hover{color:var(--accent)}
+.pw-b{overflow:auto;padding:12px 16px 16px}
+
+/* toast */
+#toasts{position:fixed;left:50%;top:18px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;width:max-content;max-width:calc(100vw - 32px);z-index:75;pointer-events:none}
+.toast{background:var(--panel);border:1px solid var(--accent);border-radius:6px;padding:10px 16px;max-width:460px;box-shadow:0 0 30px color-mix(in srgb,var(--accent) 35%,transparent);animation:in .3s;pointer-events:auto;overflow-wrap:anywhere}
+.toast b{font:600 11px var(--mono);letter-spacing:.14em;color:var(--accent);text-transform:uppercase}
+.toast.wait{border-color:var(--yellow);cursor:pointer;box-shadow:0 0 30px color-mix(in srgb,var(--yellow) 35%,transparent)} .toast.wait b{color:var(--yellow)}
+
+/* note and undo */
+/* the note and the undo bar share one dock, so they can stand together without covering each other: the undo bar below, the note above it */
+.dock{position:fixed;left:16px;right:16px;bottom:22px;display:flex;flex-direction:column-reverse;align-items:center;gap:8px;z-index:50;pointer-events:none}
+.note{transform:translateY(8px);background:var(--accent);color:var(--bg);font:600 11px var(--mono);padding:6px 12px;border-radius:4px;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;max-width:100%}
+.note.on{opacity:1;transform:none}
+.undo{display:none;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--accent);border-radius:6px;padding:7px 8px 7px 14px;font-size:12px;box-shadow:0 0 24px var(--glow);pointer-events:auto;max-width:100%}
+.undo.on{display:flex}
+
+@media (prefers-reduced-motion:reduce){
+  .popwin,.toast{animation:none}
+  .note,.btn,.tog,.tog i{transition:none}
+}

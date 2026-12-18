@@ -1,0 +1,136 @@
+{
+ "db_default": {
+  "background": "#0a0a0b",
+  "default": true,
+  "design": {
+   "group": "orb",
+   "id": "sphere",
+   "name": "Vault Sphere"
+  },
+  "live": false,
+  "morph": null,
+  "scheme": null,
+  "tokens": {
+   "accent": "#ff5a2c",
+   "accent2": "#ff8a4c",
+   "bg": "#0a0a0b",
+   "line": "#232327",
+   "line2": "#2e2e33",
+   "panel": "#101012",
+   "panel2": "#151518"
+  },
+  "v": 1
+ },
+ "terminal_current_mid_morph": {
+  "background": "#0a0a0b",
+  "design": {
+   "group": "orb",
+   "id": "sphere",
+   "name": "Sphere"
+  },
+  "morph": {
+   "duration": 1000,
+   "ease": "smoothstep",
+   "progress": 0.5,
+   "start": 1000,
+   "to": {
+    "background": "#0a0a0b",
+    "design": {
+     "group": "orb",
+     "id": "wave",
+     "name": "Wave"
+    },
+    "scheme": {
+     "id": "ember",
+     "stops": [
+      "#ff5a2c",
+      "#ff8a4c"
+     ]
+    },
+    "tokens": {
+     "accent": "#2c8aff",
+     "accent2": "#ff8a4c",
+     "bg": "#0a0a0b",
+     "line": "#232327",
+     "line2": "#2e2e33",
+     "panel": "#101012",
+     "panel2": "#151518"
+    }
+   }
+  },
+  "scheme": {
+   "id": "ember",
+   "stops": [
+    "#ff5a2c",
+    "#ff8a4c"
+   ]
+  },
+  "tokens": {
+   "accent": "#957295",
+   "accent2": "#ff8a4c",
+   "bg": "#0a0a0b",
+   "line": "#232327",
+   "line2": "#2e2e33",
+   "panel": "#101012",
+   "panel2": "#151518"
+  },
+  "v": 1
+ },
+ "terminal_read_broken_file": null,
+ "terminal_read_finished_morph": {
+  "background": "#0a0a0b",
+  "design": {
+   "group": "orb",
+   "id": "wave",
+   "name": "Wave"
+  },
+  "live": false,
+  "morph": null,
+  "scheme": {
+   "id": "ember",
+   "stops": [
+    "#ff5a2c",
+    "#ff8a4c"
+   ]
+  },
+  "tokens": {
+   "accent": "#2c8aff",
+   "accent2": "#ff8a4c",
+   "bg": "#0a0a0b",
+   "line": "#232327",
+   "line2": "#2e2e33",
+   "panel": "#101012",
+   "panel2": "#151518"
+  },
+  "v": 1
+ },
+ "terminal_read_still": {
+  "background": "#0a0a0b",
+  "design": {
+   "group": "orb",
+   "id": "sphere",
+   "name": "Sphere"
+  },
+  "live": false,
+  "morph": null,
+  "scheme": {
+   "id": "ember",
+   "stops": [
+    "#ff5a2c",
+    "#ff8a4c"
+   ]
+  },
+  "tokens": {
+   "accent": "#ff5a2c",
+   "accent2": "#ff8a4c",
+   "bg": "#0a0a0b",
+   "line": "#232327",
+   "line2": "#2e2e33",
+   "panel": "#101012",
+   "panel2": "#151518"
+  },
+  "updated": 1700000000000,
+  "v": 1
+ },
+ "terminal_read_without_file": null
+}

@@ -1,0 +1,64 @@
+# File map
+
+- `AGENTS.md` — rules for agents working in this repo; touch when the rules change.
+- `CLAUDE.md` — points Claude Code at `AGENTS.md`; do not edit.
+- `ARCHITECTURE.md` — how the app is built; update when the architecture changes.
+- `DESIGN.md` — the design system; read before any UI work.
+- `README.md` — what the app is, how to install it, run it and try the demo.
+- `LICENSE.md` — licence text.
+- `filemap.md` — this list; update when a file is added, removed or changes role.
+- `icon.svg` — the app icon (ecosystem decision 0008), served as `/icon.svg`: favicon and header logo.
+- `icon.ico` — the same icon for the shortcuts, 16 to 256 px; made by the core's `tools/make_icons.py`, never edited by hand.
+- `pyproject.toml` — project metadata, pytest and ruff settings.
+- `local.example.json` — example of `local.json`; the real one lives in the data folder.
+- `.gitignore` — files git must never track.
+- `.gitattributes` — keeps `core_boot.py` byte for byte (no line-ending changes).
+- `core_boot.py` — finds and loads isaya-core and checks its API; a byte-for-byte copy of the core's `tools/boot.py`, never edited here.
+- `server.py` — HTTP on 127.0.0.1:8765: the page, the event log, previews, the vault routes.
+- `hook.py` — the Claude Code adapter (push): turns a hook event into iSaya events.
+- `isaya.py` — command line: `install`, `uninstall`, `status`, `vault sweep|projects|search|backup|forget`.
+- `launch.py` — run by the shortcut: starts or replaces the server, brings the window to the front or opens it (decision 0019).
+- `isaya_terminal/__init__.py` — the package of the app's own modules (decision 0021); only a docstring.
+- `isaya_terminal/paths.py` — the only module that knows folders; takes the rules from isaya-core.
+- `isaya_terminal/events.py` — the event format v0 in code: check, append, archive (one locked path).
+- `isaya_terminal/providers.py` — which harness answers the questions events cannot; the provider contract.
+- `isaya_terminal/notes.py` — preview pins: comments on a preview, copied back as one feedback list.
+- `isaya_terminal/thumbs.py` — still thumbnails of HTML previews (headless Chrome), cached as PNG.
+- `isaya_terminal/chromeprofile.py` — finds Chrome; lean profiles for the windows and the thumbnail maker.
+- `isaya_terminal/audio_capture.py` — the audio helper for the sound-reactive designs (WASAPI loopback, frequency bands).
+- `isaya_terminal/design_state.py` — saves the design the page published (`POST /design`) for other apps (`docs/design-state.md`).
+- `isaya_terminal/grouping.py` — which group a session belongs to; one rule for `/groups`, the Projects panel and vault search.
+- `isaya_terminal/projects_registry.py` — the vault's project registry (`store\meta\projects.json`).
+- `isaya_terminal/vaultlib.py` — safe file operations in the vault's `store\`; data-safety critical.
+- `isaya_terminal/vault_search.py` — read-only search of the raw copies (decision 0010).
+- `isaya_terminal/vault_forget.py` — the Forget list and forgetting one session (decision 0004).
+- `isaya_terminal/vault_backup.py` — robocopy backup of the store and its age (decisions 0006, 0011).
+- `index.html` — the page's shell; loads the core's tokens and `static/` in order.
+- `static/isaya.css` — all page styles, on top of the core's `tokens.css`.
+- `static/1-data.js` — part 1: shared helpers, page state, the design registry.
+- `static/2-designs.js` — part 2: the designs (3D point, Matrix, Space, Orb) and their colour schemes.
+- `static/3-panels.js` — part 3: the panels.
+- `static/journey.js` — the design journey's clock (which design shows at a moment), loaded in `index.html`'s head; the same arithmetic as the core's.
+- `static/4-engine.js` — part 4: app ring, vault orb, zoom camera, design journey, live design state, music visualizer, renderers.
+- `static/5-ui.js` — part 5: mouse and keys, Markdown, celebration, Designs panel, popups, main loop.
+- `static/6-tools.js` — part 6: token usage popup, preview pins, Later inbox.
+- `static/7-board.js` — part 7: session board, skill flows, goals, Deepen, health badge, offline screen, undo, the name popup, the quick look (first-start cards).
+- `static/md-comments.js` — iSaya-md's comments in a .md preview, read only (decision 0014); an ES module.
+- `adapters/claude_code/provider.py` — what the dashboard asks Claude Code: skills, mods, usage, session names.
+- `adapters/claude_code/install.py` — adds and removes iSaya's hooks in Claude's `settings.json`.
+- `adapters/claude_code/sidebar.py` — the Claude desktop app's sidebar groups, read only.
+- `adapters/claude_code/usage.py` — token usage from live transcripts and the vault's copies (decision 0012).
+- `adapters/claude_code/transcript.py` — one raw transcript as turns, for vault search (whitelist).
+- `adapters/claude_code/turn_end.py` — the session's plan and this turn's tool calls (`done` on Stop, decision 0018).
+- `adapters/claude_code/vault_copy.py` — the copier: every transcript into the vault's `store\`.
+- `adapters/claude_code/watchlib.py` — the /watch library: keeps frames and captions, drops big videos.
+- `adapters/claude_code/skills/note/SKILL.md` — the `/note` skill that `install` copies to Claude; change it here, then reinstall.
+- `adapters/replay/replay.py` — demo adapter: plays a recorded session into an event log.
+- `adapters/replay/demo.jsonl` — the recorded demo session.
+- `adapters/replay/demo-project/` — the demo's example project (`index.html`, `notes.md`).
+- `docs/events.md` — the event format v0: the contract between adapters and core.
+- `docs/design-state.md` — design state v1: the contract other iSaya apps follow.
+- `docs/decisions/` — accepted decision records; changing one needs a superseding record.
+- `docs/screenshot.png` — the README screenshot (demo mode).
+- `tests/` — pytest suite; `conftest.py` isolates every path, `vault_helpers.py` holds shared synthetic vault fixtures, `test_layout.py` the folder layout, the others test one part each.
+- `tests/js/` — node tests for `static/md-comments.js` (run by `tests/test_md_comments.py`) and `static/journey.js` (run by `tests/test_design_state.py`).

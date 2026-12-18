@@ -1,0 +1,19 @@
+// Demo session for the replay adapter: one small task from prompt to "finished". Format: docs/events.md (+ dt, relative paths).
+{"dt": 0, "session": "demo", "cwd": "demo-project", "kind": "start", "summary": "Session started (new)"}
+{"dt": 2, "session": "demo", "cwd": "demo-project", "kind": "prompt", "summary": "Make a calm landing page for the demo project and write down what you did."}
+{"dt": 4, "session": "demo", "cwd": "demo-project", "kind": "plan", "summary": "Plan updated", "plan": [{"t": "Look at the project folder", "s": "in_progress"}, {"t": "Write the landing page", "s": "pending"}, {"t": "Check it in the browser", "s": "pending"}, {"t": "Write notes", "s": "pending"}]}
+{"dt": 6, "session": "demo", "cwd": "demo-project", "kind": "search", "summary": "Searched for *.html"}
+{"dt": 8, "session": "demo", "cwd": "demo-project", "kind": "read", "summary": "Read notes.md", "file": "demo-project/notes.md"}
+{"dt": 10, "session": "demo", "cwd": "demo-project", "kind": "plan", "summary": "Plan step advanced", "advance": true, "done": null, "start": null}
+{"dt": 14, "session": "demo", "cwd": "demo-project", "kind": "edit", "summary": "Created index.html", "file": "demo-project/index.html", "preview": "demo-project/index.html"}
+{"dt": 16, "session": "demo", "cwd": "demo-project", "kind": "agent", "summary": "Helper: check colour contrast", "sub": true}
+{"dt": 19, "session": "demo", "cwd": "demo-project", "kind": "run", "summary": "Open the page in a headless browser", "cmd": "python -m http.server 8000"}
+{"dt": 21, "session": "demo", "cwd": "demo-project", "kind": "fail", "summary": "Port 8000 already in use"}
+{"dt": 23, "session": "demo", "cwd": "demo-project", "kind": "run", "summary": "Open the page on another port", "cmd": "python -m http.server 8010"}
+{"dt": 25, "session": "demo", "cwd": "demo-project", "kind": "plan", "summary": "Plan step advanced", "advance": true, "done": null, "start": null}
+{"dt": 27, "session": "demo", "cwd": "demo-project", "kind": "wait", "summary": "Keep the orange accent or switch to blue?"}
+{"dt": 33, "session": "demo", "cwd": "demo-project", "kind": "prompt", "summary": "Keep orange."}
+{"dt": 35, "session": "demo", "cwd": "demo-project", "kind": "plan", "summary": "Plan step advanced", "advance": true, "done": null, "start": null}
+{"dt": 38, "session": "demo", "cwd": "demo-project", "kind": "edit", "summary": "Edited notes.md", "file": "demo-project/notes.md", "preview": "demo-project/notes.md"}
+{"dt": 40, "session": "demo", "cwd": "demo-project", "kind": "done", "summary": "The landing page is in index.html with the orange accent; notes.md lists what changed.", "recap": "The landing page is in index.html with the orange accent; notes.md lists what changed. Checked in a browser on port 8010."}
+{"dt": 41, "session": "demo", "cwd": "demo-project", "kind": "stop", "summary": "Turn finished"}

@@ -1,0 +1,47 @@
+{
+ "later_list": [
+  {
+   "done": false,
+   "id": "1700000000.000",
+   "project": "C:\\Example\\alpha",
+   "text": "First idea",
+   "ts": 1700000000.0
+  },
+  {
+   "done": true,
+   "id": "1700000001.000",
+   "project": "",
+   "text": "Finished idea",
+   "ts": 1700000001.0
+  },
+  {
+   "done": false,
+   "id": "1700000002.000",
+   "project": "C:\\Example\\beta",
+   "text": "Third idea with ünïcode",
+   "ts": 1700000002.0
+  }
+ ],
+ "undo_file": [
+  {
+   "items": [
+    {
+     "at": 1,
+     "item": {
+      "done": false,
+      "id": "1699999999.000",
+      "project": "",
+      "text": "Removed idea",
+      "ts": 1699999999.0
+     }
+    }
+   ],
+   "label": "Idea deleted",
+   "ts": 1700000003.0
+  }
+ ],
+ "undo_info": {
+  "last": "Idea deleted",
+  "n": 1
+ }
+}

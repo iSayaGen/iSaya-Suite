@@ -1,0 +1,7 @@
+{
+  "vault": "C:\\Users\\you\\iSaya-Vault",
+  "usage_build_skills": ["<a skill whose work goes on after your next message, such as a long build>"],
+  "session_cwd": {
+    "<session id of a session that ran in the wrong folder>": "C:\\path\\to\\the\\project\\it\\belongs\\to"
+  }
+}
