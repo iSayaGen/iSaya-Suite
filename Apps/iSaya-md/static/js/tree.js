@@ -85,8 +85,8 @@ function draw() {
     foot.replaceChildren();
     return;
   }
-  const vault = store.status?.vault;
-  if (vault && vault.state !== "on" && vault.reason) parts.push(line(vault.reason));
+  const projects = store.status?.projects;
+  if (projects && projects.state !== "on" && projects.reason) parts.push(line(projects.reason));
   if (!files.length && view !== "simple") parts.push(line("No files to show yet."));
 
   if (view === "simple") {

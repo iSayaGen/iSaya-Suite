@@ -118,7 +118,9 @@ class World:
         self.configure()
 
     def write_registry(self):
-        write(self.vault / "store" / "meta" / "projects.json", json.dumps({"version": 1, "projects": self.projects}))
+        from isaya_core import projects
+        self.registry = projects.path()
+        write(self.registry, json.dumps({"version": 1, "projects": self.projects}))
 
     def configure(self, **changes):
         settings = {"workbench": str(self.workbench), "library": str(self.library), "workspaces_root": str(self.base / "Workspaces"), **changes}

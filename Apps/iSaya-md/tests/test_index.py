@@ -19,7 +19,7 @@ def test_row_fields(world):
     write(world.alpha / "docs" / "other.md", "x\n")
     write(world.alpha / "keep.txt", "not markdown\n")
     snap = world.app().index.current()
-    assert snap.rev == 1 and snap.vault.state == "on"
+    assert snap.rev == 1 and snap.projects.state == "on"
     row = by_rel(snap)["docs/note.md"]
     path = str(world.alpha / "docs" / "note.md")
     assert set(row) == {"id", "path", "name", "rel", "source", "project", "root", "where", "repo", "section", "dir", "group", "mtime", "size",
@@ -144,21 +144,27 @@ def test_nested_projects_list_a_file_once_with_the_deepest_root(world):
     assert [(f["project"], f["rel"]) for f in snap.files] == [("inner", "x.md")]
 
 
-def test_vault_off_keeps_lab_and_knowledge(world, monkeypatch):
+def test_projects_need_no_vault(world, monkeypatch):
     monkeypatch.setenv("ISAYA_VAULT", "")
+    write(world.alpha / "a.md")
+    assert [f["name"] for f in world.app().index.current().files] == ["a.md"]
+
+
+def test_without_projects_lab_and_knowledge_stay(world):
+    world.registry.unlink()
     write(world.alpha / "a.md")
     write(world.workbench / "plan.md")
     app = world.app()
     snap = app.index.current()
-    assert snap.vault.state == "off" and [f["name"] for f in snap.files] == ["plan.md"]
-    assert "Vault off" in app.status()["vault"]["reason"]
+    assert snap.projects.state == "none" and [f["name"] for f in snap.files] == ["plan.md"]
+    assert "once iSaya Terminal was open" in app.status()["projects"]["reason"]
 
 
 def test_unreadable_registry_keeps_lab_and_a_reason(world):
-    write(world.vault / "store" / "meta" / "projects.json", "{broken")
+    write(world.registry, "{broken")
     write(world.workbench / "plan.md")
     snap = world.app().index.current()
-    assert snap.vault.state == "unreadable" and "projects.json" in snap.vault.reason
+    assert snap.projects.state == "unreadable" and "projects.json" in snap.projects.reason
     assert [f["name"] for f in snap.files] == ["plan.md"]
 
 
@@ -169,18 +175,18 @@ def test_a_refused_vault_is_still_never_listed(world, monkeypatch):
     write(world.workbench / "plan.md")
     monkeypatch.setenv("ISAYA_VAULT", str(vault))
     snap = world.app().index.current()
-    assert snap.vault.state == "refused"
+    assert snap.projects.hist == vault
     assert [f["name"] for f in snap.files] == ["plan.md"]
 
 
 def test_the_registry_is_never_written(world):
-    file = world.vault / "store" / "meta" / "projects.json"
+    file = world.registry
     before = file.read_bytes(), file.stat().st_mtime_ns
-    names = sorted(p.name for p in world.vault.rglob("*"))
+    names = sorted(p.name for p in file.parent.iterdir())
     write(world.alpha / "a.md")
     world.app().index.current()
     assert (file.read_bytes(), file.stat().st_mtime_ns) == before
-    assert sorted(p.name for p in world.vault.rglob("*")) == names
+    assert sorted(p.name for p in file.parent.iterdir()) == names
 
 
 def test_a_vault_error_still_keeps_the_vault_out_of_the_list(world, terminal, monkeypatch):
@@ -189,16 +195,17 @@ def test_a_vault_error_still_keeps_the_vault_out_of_the_list(world, terminal, mo
     write(world.workbench / "plan.md")
     monkeypatch.setenv("ISAYA_VAULT", str(vault))
 
-    def boom(p):
+    def boom():
         raise RuntimeError("boom")
 
-    monkeypatch.setattr(terminal.core.vault, "check_vault", boom)
+    monkeypatch.setattr(terminal.core.projects, "read", boom)
     snap = world.app().index.current()
-    assert snap.vault.state == "unreadable" and "boom" in snap.vault.reason
+    assert snap.projects.state == "unreadable" and "boom" in snap.projects.reason
     assert [f["name"] for f in snap.files] == ["plan.md"]
 
 
-def test_terminal_missing_lists_lab_and_knowledge_but_no_projects_and_says_why(world):
+def test_terminal_missing_and_nothing_collected_says_why(world):
+    world.registry.unlink()
     write(world.alpha / "a.md", "# A\n")
     write(world.workbench / "l.md", "# L\n")
     write(world.library / "k.md", "# K\n")
@@ -209,8 +216,8 @@ def test_terminal_missing_lists_lab_and_knowledge_but_no_projects_and_says_why(w
     assert sorted(f["name"] for f in files) == ["k.md", "l.md"] and {f["source"] for f in files} == {"workbench", "library"}
     status = app.status()
     assert status["terminal"]["found"] is False and "device.json" in status["terminal"]["reason"]
-    assert status["vault"]["state"] == "unknown"
-    assert status["vault"]["reason"] == "Projects come from iSaya Terminal, which is not installed."
+    assert status["projects"]["state"] == "none"
+    assert status["projects"]["reason"] == "Projects come from iSaya Terminal, which is not installed."
     assert [s["source"] for s in status["sources"]] == ["workbench", "library"]
 
 
@@ -219,15 +226,6 @@ def test_with_the_terminal_the_same_files_show_the_projects_too(world):
     write(world.workbench / "l.md", "# L\n")
     names = {f["name"]: f["source"] for f in world.app().index.current().files}
     assert names == {"a.md": "project", "l.md": "workbench"}
-
-
-def test_the_terminal_present_but_the_vault_off_lists_lab_and_knowledge(world):
-    write(world.alpha / "a.md", "# A\n")
-    write(world.workbench / "l.md", "# L\n")
-    world.monkeypatch.delenv("ISAYA_VAULT")
-    app = world.app()
-    assert app.terminal.found and app.index.current().vault.state == "off"
-    assert [f["name"] for f in app.index.current().files] == ["l.md"]
 
 
 def test_resolving_with_the_same_name_in_two_projects(world):
@@ -408,11 +406,12 @@ def test_terminal_missing_still_refuses_the_vault_and_the_data_folder(world, mon
     monkeypatch.setenv("ISAYA_HOME", str(data))
     world.configure(terminal=str(world.base / "nothing"), workbench=str(world.vault / "library"), library=str(data))
     monkeypatch.delenv("ISAYA_TERMINAL")
+    world.registry.unlink()
     snap = world.app().index.current()
     assert {s["source"]: s.get("refused") for s in snap.sources} == {"workbench": True, "library": True}
     assert snap.files == ()
-    assert snap.vault.state == "unknown" and snap.vault.hist is not None and snap.vault_keys
-    assert set(world.app().status()["vault"]) == {"state", "reason"}  # no vault path in the status
+    assert snap.projects.hist is not None and snap.vault_keys
+    assert set(world.app().status()["projects"]) == {"state", "reason"}  # no vault path in the status
 
 
 def test_terminal_missing_a_folder_that_contains_the_vault_never_lists_it(world, monkeypatch):
@@ -423,7 +422,7 @@ def test_terminal_missing_a_folder_that_contains_the_vault_never_lists_it(world,
     world.configure(terminal=str(world.base / "nothing"))
     monkeypatch.delenv("ISAYA_TERMINAL")
     snap = world.app().index.current()
-    assert snap.vault.state == "unknown" and [f["name"] for f in snap.files] == ["plan.md"]
+    assert [f["name"] for f in snap.files] == ["plan.md"]
 
 
 # ---------- the Code folder (code_root in device.json) ----------

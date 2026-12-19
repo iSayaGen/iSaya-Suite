@@ -39,7 +39,7 @@ You need Windows 10 or 11, Python 3.11+, Git and Google Chrome.
 
 Optional:
 
-- [iSaya Terminal](../iSaya-Terminal/README.md), in the same repo, to list the files of your projects (with its vault on) and to follow its live design.
+- [iSaya Terminal](../iSaya-Terminal/README.md), in the same repo, to list the files of your projects and to follow its live design.
 - Claude Code, only for Hand to harness.
 
 iSaya md is part of the [iSaya-Suite repo](../../README.md). The [install guide](../../INSTALL.md) sets up all of it with

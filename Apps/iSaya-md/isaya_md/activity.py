@@ -7,7 +7,7 @@ learned stays, because an edit that happened stays true. The newest archive file
 young log loses nothing. A last line without its line break is an append in progress and is left for the next read; a complete
 line that does not parse is skipped.
 
-No log, no Terminal or the vault off gives an empty answer, and that is a calm state: everything then counts as the person's own.
+No log, no Terminal or no projects yet gives an empty answer, and that is a calm state: everything then counts as the person's own.
 Memory stays bounded: one number per Markdown file, at most MAX_FILES of them (the oldest go first).
 """
 import json

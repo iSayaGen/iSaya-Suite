@@ -16,7 +16,7 @@ from . import access, classify, links, markdown
 from .ignored import Ignored, repo_top
 from isaya_core.ids import file_id, path_key as key
 from isaya_core.places import PlacesError, data_folder, is_inside
-from .terminal import Vault
+from .terminal import Projects
 
 REWALK_SECONDS = 3.0
 MISS_SECONDS = 1.0  # a path that is not listed may force a walk this often, so polling a deleted file stays cheap
@@ -64,7 +64,7 @@ class Snapshot:
     root_keys: tuple = ()  # every walked root, as written and as resolved
     vault_keys: tuple = ()
     skip_dirs: frozenset = frozenset()
-    vault: Vault = Vault("unknown")
+    projects: Projects = Projects("unknown")
     truncated: bool = False  # the walk stopped at its file limit
     reasons: tuple = ()
 
@@ -125,17 +125,17 @@ class Index:
 
     def _publish(self, snapshot, stamps=()):
         """The snapshot with its rev, which only moves when something a client can see changed."""
-        signature = json.dumps([list(stamps), snapshot.sources, snapshot.vault.state, snapshot.vault.reason, snapshot.truncated], default=str)
+        signature = json.dumps([list(stamps), snapshot.sources, snapshot.projects.state, snapshot.projects.reason, snapshot.truncated], default=str)
         if signature != self._signature:
             self._signature = signature
             self._rev += 1
         return replace(snapshot, rev=self._rev)
 
-    def _walk_all(self, vault):
+    def _walk_all(self, projects):
         """(listed rows, sources, walked roots, truncated). Each row: the walk's fields plus source."""
-        walk, folders, hist = self.terminal.core.walk, self.terminal.folders(), vault.hist
+        walk, folders, hist = self.terminal.core.walk, self.terminal.folders(), projects.hist
         limit = walk.MAX_FILES
-        roots = walk.project_roots(vault.rows, hist, folders)
+        roots = walk.project_roots(projects.rows, hist, folders)
         rows = [{**r, "source": "project"} for r in walk.list_files(roots, hist, folders, exts=EXTS)]
         truncated = len(rows) > limit
         names = {}
@@ -261,9 +261,9 @@ class Index:
                 f["ignored"] = True
 
     def _build(self):
-        vault = self.terminal.vault()
-        rows, sources, walked, truncated = self._walk_all(vault)
-        hist = vault.hist
+        projects = self.terminal.projects()
+        rows, sources, walked, truncated = self._walk_all(projects)
+        hist = projects.hist
         base = Snapshot(root_keys=tuple(sorted({k for r in walked for k in _keys(r)}, key=len, reverse=True)),
                         vault_keys=tuple(_keys(hist)) if hist else (),
                         skip_dirs=frozenset(x.lower() for x in self.terminal.core.walk.SKIP_DIRS))
@@ -285,4 +285,4 @@ class Index:
         for source in sources:
             source["count"] = sum(1 for f in files if f["source"] == source["source"] and (f["root"] in source["roots"]))
         return self._publish(Snapshot(files=tuple(files), by_key=by_key, sources=tuple(sources), root_keys=base.root_keys,
-                                      vault_keys=base.vault_keys, skip_dirs=base.skip_dirs, vault=vault, truncated=truncated), stamps)
+                                      vault_keys=base.vault_keys, skip_dirs=base.skip_dirs, projects=projects, truncated=truncated), stamps)

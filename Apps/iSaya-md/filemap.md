@@ -18,7 +18,7 @@
 - `isaya_md/settings.py` — data folder and `local.json`; `load()` reads, `resolve(settings, core)` settles `local_terminal` and `workspaces_root` through isaya-core; touch for a new setting. Reads `workbench`, `library` and `cross_project_workspace` (a folder name in the workspaces folder, empty by default), and the old `lab` and `knowledge` as a fallback (decision 0019).
 - `isaya_md/core_boot.py` — finds and loads isaya-core; a byte-for-byte copy of the core's master, never edited here.
 - `isaya_md/corelink.py` — loads isaya-core for this app (message in a terminal, one line when started detached; the app never runs without it).
-- `isaya_md/terminal.py` — where the Terminal is, its folders, the vault state and project rows (all through isaya-core), and the Later inbox (through `isaya_core.notes`, no Terminal code).
+- `isaya_md/terminal.py` — where the Terminal is, its folders, the project rows (all through isaya-core), and the Later inbox (through `isaya_core.notes`, no Terminal code).
 - `isaya_md/frontmatter.py` — the documented YAML subset.
 - `isaya_md/markdown.py` — title, headings, raw links, mentions (inline-code paths) and pointer-only detection from one text.
 - `isaya_md/links.py` — the link rule, backlinks, and mention resolution (`mentions`, `mentioned_by`).

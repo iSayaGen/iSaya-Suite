@@ -1,8 +1,8 @@
-r"""Vault core (harness-independent): the project registry, <vault>\store\meta\projects.json.
+r"""The project registry (harness-independent): <data folder>\projects.json, shared by the iSaya apps (isaya_core.projects).
 
   {"version": 1, "projects": {"<id>": {"name": str, "paths": [str], "git_root_commit": str | null}}}
 
-  Registry(vault).resolve(cwd)   project id for a working folder, or None (scratch, temp, or an unreadable file)
+  Registry(data).resolve(cwd)   project id for a working folder, or None (scratch, temp, or an unreadable file)
     1. a Claude worktree (...\.claude\worktrees\<name>...) counts as its parent repo
     2. scratch folders (last part "scratch-..." or "scratch", or inside the system temp folder) have no project;
        neither have a "Workspaces" folder (it only holds workspaces), the home folder, its parents and drive roots
@@ -11,7 +11,9 @@ r"""Vault core (harness-independent): the project registry, <vault>\store\meta\p
   suggestions()   ids that share a git root commit: only a hint, never merged by itself
   merge(keep, other), rename(id, name), add_path(id, path), remove_path(id, path)   the user's own edits
     (isaya.py vault projects); remove_path never takes a project's last folder
-  no_project(path)   rule 2 on its own (also used with the vault off)
+  no_project(path)   rule 2 on its own (also used without a data folder)
+  open_home(vault)   the data folder that holds the registry and the groups a person picked (groups_store). An older version kept both
+                     in the vault: they are copied over once, as long as the data folder has no projects.json; the vault's files stay
 An unreadable projects.json is never written: resolve() gives None and `error` says why.
 The read half (EMPTY, check, temp and home folders) comes from isaya-core, so other apps read the file the same way.
 """
@@ -23,8 +25,9 @@ import threading
 
 from . import paths  # loads isaya-core first
 from . import vaultlib
-from isaya_core import places
-from isaya_core.vault import EMPTY, check  # the shape check the writer uses too
+from . import groups_store
+from isaya_core import places, projects, store
+from isaya_core.vault import EMPTY, check, projects_file  # the shape check the writer uses too
 
 WORKTREE = re.compile(r"[\\/]\.claude[\\/]worktrees(?:[\\/]|$)", re.I)
 NO_PROJECT = {"scratch", "workspaces"}  # folder names that are never a project: a shared throwaway folder, a folder of workspaces
@@ -67,11 +70,35 @@ def git_root_commit(path):
         return None
 
 
+def open_home(vault=None, configured=None):
+    """The data folder with projects.json and the picked groups, after the one-time copy from the vault. Raises PlacesError (no data
+    folder), StoreError, OSError or ValueError (an old file cannot be read: nothing is started that would hide it).
+    vault: the open vault or None; configured: the folder in the settings. When that folder is not there right now (an unplugged drive) and
+    nothing was copied yet, it waits, so that no new list hides the old one."""
+    data = places.data_folder()
+    if projects.path(data).exists():
+        return data
+    if vault is None:
+        if configured is not None and not os.path.isdir(configured):
+            raise ValueError("the project list is still in the vault, which cannot be reached right now")
+        return data
+    from . import grouping  # it imports this module
+    for (harness, sid), old in sorted(grouping.old_choices(vault).items()):  # first: projects.json is what says "done"
+        groups_store.change(data, harness, lambda g, sid=sid, old=old: g.setdefault(sid, old))
+    old = projects_file(vault)
+    if os.path.exists(vaultlib.lp(old)):
+        found = check(vaultlib.read_json_strict(old, None))
+        reg = Registry(data)
+        with reg._locked():
+            if not os.path.exists(reg.file):
+                reg._write(found)
+    return data
+
+
 class Registry:
-    """The project registry of one vault (projects.json): read it, resolve folders to projects, edit it under a lock."""
-    def __init__(self, vault, namer=None):
-        self.vault = os.fspath(vault)
-        self.file = os.path.join(self.vault, "store", "meta", "projects.json")
+    """The project registry of one data folder (projects.json): read it, resolve folders to projects, edit it under a lock."""
+    def __init__(self, data, namer=None):
+        self.file = os.fspath(projects.path(data))
         self.namer = namer or (lambda p: os.path.basename(p) or p)  # folder -> project name for new entries
         self.error = ""  # why the file could not be read ("" = fine)
         self._sig, self._data, self._memo, self._bmemo = None, None, {}, {}
@@ -139,9 +166,7 @@ class Registry:
     def _register(self, p):
         commit = git_root_commit(p)  # outside the file lock: git may take a moment
         try:
-            with vaultlib.lock(self.vault, "projects") as held:
-                if not held:
-                    return None
+            with self._locked():
                 data = check(vaultlib.read_json_strict(self.file, json.loads(json.dumps(EMPTY))))  # fresh: the CLI may have changed it
                 pid = self.find(p, data)
                 if pid is None:
@@ -152,9 +177,15 @@ class Registry:
                     data["projects"][pid] = {"name": self.namer(p), "paths": [p], "git_root_commit": commit}
                     self._write(data)
                 return pid
+        except store.StoreError:
+            return None  # another process holds the lock: the next call tries again
         except Exception as e:
             self.error = self.error or f"projects.json not written ({e.__class__.__name__}: {e})"[:300]
             return None
+
+    def _locked(self):
+        os.makedirs(os.path.dirname(self.file), exist_ok=True)
+        return store.locked(os.path.join(os.path.dirname(self.file), "projects.lock"), "project list")
 
     def _write(self, data):
         data["version"] = 1
@@ -162,9 +193,7 @@ class Registry:
 
     # ---------- the user's edits ----------
     def _edit(self, change):
-        with vaultlib.lock(self.vault, "projects") as held:
-            if not held:
-                raise RuntimeError("projects.json is being changed by another process; try again")
+        with self._locked():
             data = check(vaultlib.read_json_strict(self.file, json.loads(json.dumps(EMPTY))))  # raises: never reset an unreadable file
             change(data["projects"])
             self._write(data)

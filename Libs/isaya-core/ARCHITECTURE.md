@@ -4,7 +4,7 @@
 ```
 Libs\isaya-core\            in the iSaya-Suite repo, beside Apps\ (the lookup depends on it); code only, never user data
   isaya_core\               everything apps load (stays inside the package, so a pip install works later)
-    __init__.py             API = (major, minor), now (1, 9)
+    __init__.py             API = (major, minor), now (1, 10)
     __main__.py             python -m isaya_core migrate [--report]: the shared data's moves, backed up and checked
     places.py               where things live: core_home, data_folder, app_folder, the Terminal's folders, temp roots
     ids.py                  path comparison (path_key) and the short file id made from a path
@@ -13,7 +13,7 @@ Libs\isaya-core\            in the iSaya-Suite repo, beside Apps\ (the lookup de
     walk.py                 the "All files" rules: which project folders may be walked, which files are listed
     labels.py               where a project folder lives (workspace / repo / folder) and which root holds a file
     store.py                small JSON stores: one OS lock, a strict read, a whole write
-    vault.py                the vault's read half: its setting, the check of its place, projects.json
+    vault.py                the vault's read half: its setting and the check of its place
     design.py               the live design state: validate, mix at a moment, the journey's position, read; the built-in DEFAULT
     notes.py                the Later inbox (later.json format 1, undo, lock), its move from the Terminal's old folder and format 0 -> 1
     settings.py             device.json, the owner of shared per-device settings (workspaces_root, code_root, app folders, roots)
@@ -22,6 +22,7 @@ Libs\isaya-core\            in the iSaya-Suite repo, beside Apps\ (the lookup de
     lifetime.py             which pages of an app are open, its running work, and when its server stops (decision 0004)
     shortcuts.py            the apps' shortcuts: plan, make, repair, remove; only ours, known by the app ID (decision 0004)
     windowid.py             gives an app's Chrome window its own taskbar identity (an app ID set on the window; iSaya-ecosystem decision 0014), finds its windows and brings them to the front
+    projects.py             the projects and their folders (projects.json in the shared data folder), read half (API 1.10)
     displayname.py          the person's own name for the apps (profile.json): read, check, save, fill into a page (decision 0005, API 1.8)
     windowplace.py          where an app's window was closed (window.json) and whether the next one may open there (API 1.7)
     adapters\claude_code\session.py   opens a Claude Code session with the prompt typed in (claude:// link); one folder per harness (API 1.9)
@@ -68,7 +69,7 @@ An app finds the core with its copy of the bootstrap `core_boot.py` (master: `to
 
 ## Shared data and keys
 - The `home` root of the keys is the private iSaya folder: `$ISAYA_ROOT`, else `"home"` in `device.json` (`settings.home_root()`, written by setup); never the core's own place.
-- Every path the core stores in `Data\` is a neutral key (`formats/keys.md`): comments (`comments.json`) and the Later notes' `project`. Apps give and get local paths; only the core converts. Paths are never resolved, so a listed path comes back with the same `path_key`.
+- Every path the core stores in `Data\` is a neutral key (`formats/keys.md`): comments (`comments.json`) and the Later notes' `project`. `projects.json`, which the Terminal writes, holds plain paths: each computer adds its own folders. Apps give and get local paths; only the core converts. Paths are never resolved, so a listed path comes back with the same `path_key`.
 - A key never leaves its root: a relative part with `:`, `.`, `..` or nothing is refused, and `local()` checks the joined path is still below the root (Data\ comes by sync, so a bad key must not name a file elsewhere).
 - One writer API per file (`comments.Comments`, `notes.*`); apps that only show data read it with `comments.Reader` (no lock, nothing created).
 - `python -m isaya_core migrate` is the one command for moving data to a new format: backup with hashes in `<core home>\backups\`, a check of every entry, a tripwire at the old file; `--report` changes nothing.

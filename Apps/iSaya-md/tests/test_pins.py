@@ -226,13 +226,13 @@ def test_a_pin_on_a_listed_file_is_not_lost_and_cannot_be_attached(setup):
         app.pins.attach(file_id(world.file), str(target), app.index.current().by_key)
 
 
-def test_with_the_vault_off_nothing_moves_and_nothing_counts_as_lost(setup, monkeypatch):
+def test_without_the_project_list_nothing_moves_and_nothing_counts_as_lost(setup, monkeypatch):
     world, app = setup
     pin_file(app, world.file)
     write(world.workbench / "copy.md", BODY)
     monkeypatch.setenv("ISAYA_VAULT", str(world.base / "no-such-vault"))
     app.index.refresh_now()
-    app.terminal.vault = lambda: pins_vault_off()
+    app.terminal.projects = lambda: no_projects()
     app.index.refresh_now()
     settle(app)
     view = app.pins_view()
@@ -240,9 +240,9 @@ def test_with_the_vault_off_nothing_moves_and_nothing_counts_as_lost(setup, monk
     assert key(world.file) in app.pins.data()["files"]
 
 
-def pins_vault_off():
-    from isaya_md.terminal import Vault
-    return Vault("off")
+def no_projects():
+    from isaya_md.terminal import Projects
+    return Projects("unreadable")
 
 
 def test_without_a_terminal_there_is_a_clear_answer_and_no_crash(world, monkeypatch, tmp_path):

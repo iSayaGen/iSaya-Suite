@@ -53,7 +53,8 @@ from isaya_core import notes as later  # the Later inbox (isaya-core, shared Dat
 from isaya_core.store import StoreError  # what a store that cannot be read or saved raises
 from isaya_terminal import cheatsheet  # the mods' commands: your cheat sheet in the shared Data folder (docs/cheatsheet.md)
 from isaya_terminal import thumbs  # still pictures for HTML previews
-from isaya_terminal import projects_registry  # the vault's project registry (projects.json)
+from isaya_terminal import projects_registry  # the project registry (projects.json in the shared data folder)
+from isaya_terminal import groups_store  # the groups a person picked for sessions
 from isaya_terminal import grouping  # which group a session belongs to (shared with the Projects panel)
 from isaya_terminal import vault_backup  # vault: robocopy backup of store\ + its state for the Disk window and /status
 from isaya_terminal import vault_forget  # vault: the Forget list (tombstones)
@@ -597,14 +598,13 @@ def health_add(where, msg, at=""):
         del HEALTH[50:]
 
 
-# ---------- session groups: you (user.json) > Claude's sidebar > project (projects.json) > General ----------
+# ---------- session groups: you (groups.json) > Claude's sidebar > project (projects.json) > General ----------
 # The decision itself is grouping.compute(), shared with the Projects panel (grouping.project_list).
 SAFE_ID, SOURCES, gkey = grouping.SAFE_ID, grouping.SOURCES, grouping.gkey
-user_path, read_user = grouping.user_path, grouping.read_user
-_gl, _ul = threading.Lock(), threading.Lock()  # session index / user.json writes
+_gl = threading.Lock()  # session index
 _sess = {"next": 0, "map": {}}  # session id -> (latest cwd, harness), read incrementally from the event log
-_reg = {"vault": None, "reg": None}
-_users = {}  # user.json path -> ((mtime_ns, size), parsed or None)
+_reg = {"data": None, "reg": None}
+_users = {}  # groups.json path -> ((mtime_ns, size), parsed or None)
 _metas = {}  # harness.json path -> ((mtime_ns, size), parsed or None)
 _oldg = {"key": None, "t": 0.0, "out": {}}  # session_groups' pass over old sessions, kept while its inputs stay the same
 _reported = set()  # problems already sent to the health badge (once each, /groups is polled every 15 s)
@@ -636,19 +636,31 @@ def session_index():
         return dict(_sess["map"])
 
 
+def project_home():
+    """(the data folder with the project list and the picked groups, "") or (None, why not). Says why once in the health list."""
+    try:
+        return projects_registry.open_home(vault_home()[0], paths.vault_setting()), ""
+    except places.PlacesError as e:
+        return None, str(e)  # not set up yet: the panels say so
+    except Exception as e:
+        _report(("home", str(e)), f"projects: {e}; sessions are grouped by folder until it is fixed")
+        return None, str(e)
+
+
 def registry():
-    """The vault's project registry (projects_registry.py), or None with the vault off."""
-    vp, _ = vault_home()
-    if vp is None:
+    """The project registry (projects_registry.py), or None without a data folder."""
+    data, _ = project_home()
+    if data is None:
         return None
-    if _reg["vault"] != vp:
-        _reg.update(vault=vp, reg=projects_registry.Registry(vp, project_name))
+    if _reg["data"] != data:
+        _reg.update(data=data, reg=projects_registry.Registry(data, project_name))
     return _reg["reg"]
 
 
-def user_groups(vp):
-    """{(harness, session id): group} from every readable *.user.json. Unreadable ones are skipped and reported once."""
-    return grouping.user_groups(vp, _users, _report)
+def user_groups():
+    """{(harness, session id): group} the person picked. An unreadable file is skipped and reported once."""
+    data, _ = project_home()
+    return groups_store.read_all(data, _users, _report) if data else {}
 
 
 def vault_metas(vp):
@@ -695,8 +707,8 @@ def session_groups(extra=()):
     vp, _ = vault_home()
     reg = registry()
     if reg and reg.data() is None:
-        _report(("projects", reg.error), f"vault: {reg.error}; sessions are grouped by folder until it is fixed")
-    users = user_groups(vp) if vp else {}
+        _report(("projects", reg.error), f"projects: {reg.error}; sessions are grouped by folder until it is fixed")
+    users = user_groups()
     metas = vault_metas(vp) if vp else {}
     hints = folder_hints(reg)
     allg = grouping.compute(idx, side, metas, reg, users, extra, hints)
@@ -739,7 +751,7 @@ def usage_board(days):
     events = {r["key"]: (r["cwd"] or None, "claude-code") for r in rows}
     events.update(session_index())
     reg = registry()
-    found = grouping.compute(events, side_groups(), vault_metas(vp) if vp else {}, reg, user_groups(vp) if vp else {}, (),
+    found = grouping.compute(events, side_groups(), vault_metas(vp) if vp else {}, reg, user_groups(), (),
                              folder_hints(reg), register=False)
     projects = {}
     for r in rows:
@@ -760,22 +772,20 @@ def set_group(sid, group):
         group = group.strip()
         if not 1 <= len(group) <= 60 or any(unicodedata.category(c) == "Cc" for c in group) or not gkey(group):
             return 400, {"error": "bad group", "reason": "1-60 characters, no control characters"}
-    vp, why = vault_home()
-    if vp is None:
-        return 409, {"error": "vault off", "reason": why}
+    data, why = project_home()
+    if data is None:
+        return 409, {"error": "no data folder", "reason": why}
     idx = session_index()
     harness = idx[sid][1] if sid in idx else ((all_sessions() or {}).get(sid) or {}).get("harness", "claude-code")  # an old session keeps its own harness
     if not isinstance(harness, str) or not SAFE_ID.fullmatch(harness):
         return 400, {"error": "bad harness"}
-    path = user_path(vp, harness, sid)
-    with _ul:
-        try:
-            old = read_user(path)
-        except Exception as e:  # never overwrite a file we cannot read
-            return 409, {"error": "unreadable user.json", "reason": f"{harness}/{sid}.user.json could not be read ({e.__class__.__name__}); fix or remove it"}
-        new = {**(old or {}), "group": group, "updated": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}  # other keys (later overrides) stay
-        vaultlib.write_atomic(path, json.dumps(new, indent=1, sort_keys=True) + "\n")
-        _users.pop(path, None)
+    try:
+        groups_store.put(data, harness, sid, group)
+    except StoreError as e:
+        return 503, {"error": "not saved", "reason": str(e)}
+    except (ValueError, OSError) as e:  # never overwrite a file we cannot read
+        return 409, {"error": "unreadable groups.json", "reason": f"{groups_store.file_of(data, harness)} could not be read ({e.__class__.__name__}); fix or remove it"}
+    _users.clear()
     return 200, session_groups(extra=(sid,))[sid]
 
 
@@ -1726,7 +1736,7 @@ class Handler(BaseHTTPRequestHandler):
         if url.path == "/apps/open":  # start another iSaya app; with "id" (a listed preview's id, never a path) open that file in it
             code, out = open_app(body.get("app"), body.get("id"))
             return self.send(code, json.dumps(out).encode(), "application/json")
-        if url.path == "/session/group":  # the user's own group for a session, saved in the vault (user.json)
+        if url.path == "/session/group":  # the user's own group for a session, saved in the shared data folder (groups.json)
             code, out = set_group(body.get("id"), body["group"]) if "group" in body else (400, {"error": "group missing (null clears it)"})
             return self.send(code, json.dumps(out).encode(), "application/json")
         if url.path != "/mods/toggle":

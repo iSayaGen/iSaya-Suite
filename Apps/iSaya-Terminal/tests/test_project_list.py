@@ -30,7 +30,7 @@ def folder(key, *sessions, memories=()):
 
 
 def registry(tmp_path, projects):
-    f = tmp_path / "store" / "meta" / "projects.json"
+    f = tmp_path / "projects.json"
     f.parent.mkdir(parents=True, exist_ok=True)
     f.write_text(json.dumps({"version": 1, "projects": projects}), encoding="utf-8")
     return pr.Registry(tmp_path)
@@ -68,7 +68,7 @@ def test_scratch_sessions_are_one_bucket_and_workspaces_is_never_a_project(tmp_p
     assert [p["name"] for p in out["projects"]] == ["Demo"]
     assert out["scratch"] == {"sessions": 4, "memories": 1, "last": 6}
     assert [m["project"] for m in out["memories"]] == ["Scratch"]
-    assert json.loads((tmp_path / "store" / "meta" / "projects.json").read_text(encoding="utf-8"))["projects"] == {
+    assert json.loads((tmp_path / "projects.json").read_text(encoding="utf-8"))["projects"] == {
         "demo": proj("Demo", r"C:\work\demo")}  # nothing registered for scratch or Workspaces
 
 
@@ -117,7 +117,7 @@ def test_one_session_in_two_folders_counts_once(tmp_path):
 
 def test_the_panel_never_registers_a_project(tmp_path):
     reg = registry(tmp_path, {})
-    f = tmp_path / "store" / "meta" / "projects.json"
+    f = tmp_path / "projects.json"
     before = f.read_bytes()
     out = roll([folder("C--work-newproj", ("s1", r"C:\work\newproj", 3))], reg)
     assert out["projects"] == [{"id": "folder:newproj", "name": "newproj", "path": r"C:\work\newproj",

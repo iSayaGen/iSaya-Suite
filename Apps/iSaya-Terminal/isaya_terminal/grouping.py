@@ -1,7 +1,7 @@
 r"""Vault core (harness-independent): which group a session belongs to. One implementation for the server's
 /groups, the Projects panel and vault search, so they always agree.
 
-  Priority: you (<id>.user.json) > the harness's sidebar > project (projects.json, via projects_registry) > General.
+  Priority: you (groups.json, groups_store) > the harness's sidebar > project (projects.json, via projects_registry) > General.
   Names that differ only in case, spaces, "-" or "_" are one group (gkey); the shown spelling is the best-ranked one.
 
   compute(events, live_side, metas, reg, users, extra=(), hints=None, register=True)
@@ -10,8 +10,8 @@ r"""Vault core (harness-independent): which group a session belongs to. One impl
     live_side {sid: group} the harness's sidebar right now (may be empty)
     metas     {(harness, sid): harness.json} the vault's sessions: their cwd when the log has none, and their
               recorded sidebar group (harness_group) when the live sidebar has none
-    reg       projects_registry.Registry, or None with the vault off (then the folder name decides)
-    users     {(harness, sid): group} from user_groups()
+    reg       projects_registry.Registry, or None without a data folder (then the folder name decides)
+    users     {(harness, sid): group} from groups_store.read_all()
     hints     harness_hints(): what the harness's own folders add (a cwd for sessions nobody else knows, and the
               project of the folder a session is stored in, used when its cwd has none: started in scratch, moved later)
     register  False = only look projects up, never add one (the Projects panel is a read-only view)
@@ -61,17 +61,12 @@ def gkey(name):
 
 # ---------- the vault's per-session files ----------
 def sessions_dir(vp):
-    r"""<vault>\store\meta\sessions, where each session's harness.json and user.json live."""
+    r"""<vault>\store\meta\sessions, where each session's harness.json lives."""
     return os.path.join(os.fspath(vp), "store", "meta", "sessions")
 
 
-def user_path(vp, harness, sid):
-    """Where the user's own group choice for one session is stored."""
-    return os.path.join(sessions_dir(vp), harness, sid + ".user.json")
-
-
 def read_user(path):
-    """A session's user.json (None if missing). Raises when it is unreadable or has an unexpected shape."""
+    """A session's user.json, where an older version kept the picked group (None if missing). Raises when it is unreadable or has an unexpected shape."""
     d = vaultlib.read_json_strict(path, None)
     if d is not None and not (isinstance(d, dict) and (d.get("group") is None or isinstance(d["group"], str))):
         raise ValueError("unexpected shape")
@@ -127,14 +122,9 @@ def _scan(vp, suffix, reader, cache, report):
     return out
 
 
-def user_groups(vp, cache=None, report=None):
-    """{(harness, session id): group} from every readable *.user.json."""
-    out = {}
-    for key, d in _scan(vp, ".user.json", read_user, cache, report).items():
-        g = d.get("group")
-        if isinstance(g, str) and g.strip():
-            out[key] = g.strip()
-    return out
+def old_choices(vp):
+    """{(harness, session id): user.json} an older version left in the vault, for projects_registry.open_home. Unreadable ones are skipped."""
+    return _scan(vp, ".user.json", read_user, None, None)
 
 
 def harness_metas(vp, cache=None, report=None, forgotten=frozenset()):
@@ -179,7 +169,7 @@ def session_cwds(events, metas, hints=None):
 def compute(events, live_side, metas, reg, users, extra=(), hints=None, register=True):
     """{sid: {group, source, auto: {group, source}, project, pid}} for every session in events, metas, live_side,
     extra and hints. auto = the group without the user's own choice; project = the registry's project name (or the
-    folder's), or None; pid = the registry id (None with the vault off or for an unregistered folder)."""
+    folder's), or None; pid = the registry id (None without a data folder or for an unregistered folder)."""
     hints = hints or {}
     index = session_cwds(events, metas, hints)
     side = {sid: _text(m.get("harness_group")) for (_, sid), m in metas.items() if _text(m.get("harness_group"))}
@@ -193,7 +183,7 @@ def compute(events, live_side, metas, reg, users, extra=(), hints=None, register
     for sid in set(index) | set(side) | set(extra):
         cwd, harness = index.get(sid, (None, "claude-code"))
         project = pid = None
-        if data is not None:  # vault on: the project registry decides
+        if data is not None:  # the project registry decides
             root = project_root(cwd, roots) if cwd else None
             own = reg.base_path(root) if root else None  # None: scratch, temp, Workspaces, home (or no cwd)
             if own is None:
@@ -206,7 +196,7 @@ def compute(events, live_side, metas, reg, users, extra=(), hints=None, register
             p = (data["projects"].get(pid) or ((reg.data() or {}).get("projects") or {}).get(pid)) if pid else None  # new: just registered
             project = (p["name"].strip() if p and p["name"].strip() else None) or project
             proj = (project, "project") if project else ("General", "general")
-        else:  # vault off (or registry unreadable): the folder decides, as before
+        else:  # no data folder (or registry unreadable): the folder decides, as before
             g = folder_group(cwd, roots)
             proj = (g, "general" if g == "General" else "project")
             project = None if g == "General" else g
@@ -282,7 +272,7 @@ def project_list(folders, allg, reg, hints, events_last=None):
     out = []
     for r in rows.values():
         cw = r.pop("_cwds")
-        if not r["paths"]:  # vault off or not registered yet: the shortest folder its sessions worked in
+        if not r["paths"]:  # no registry or not registered yet: the shortest folder its sessions worked in
             r["paths"] = sorted(cw, key=lambda c: (len(c), c))[:1]
         r["path"] = r["paths"][0] if r["paths"] else ""
         out.append(r)

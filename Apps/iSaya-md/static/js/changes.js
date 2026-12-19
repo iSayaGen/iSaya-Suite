@@ -2,7 +2,7 @@
 // The server decides what counts as changed and who changed it; the page only shows it. Used by Pick up, the Map and the Lanes view.
 //
 // changes.list     [{id, by: "agent" | "you", mtime}], newest first      changes.byId   Map from id to that row
-// changes.agents   false when agents cannot be told apart (no Terminal, vault off, no log): everything then counts as the person's own
+// changes.agents   false when agents cannot be told apart (no Terminal, no projects yet, no log): everything then counts as the person's own
 // changes.byAgent  Set of the file ids whose newest change came from an agent, new to the person or not
 // changes.base     seconds since 1970 of the last visit before this session, or null          changes.loaded  the first answer is in
 // onChanges(fn)    fn(changes) after each new answer. Returns a function that stops listening.

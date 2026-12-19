@@ -23,7 +23,8 @@
 - `isaya_core/labels.py` — `where` (workspace / repo / folder; repo when the root or a folder above it holds `.git`, so a monorepo's app folders count), `root_of`, `finder` (`root_of` for many files).
 - `isaya_core/store.py` — shared JSON store: group lock on a sidecar (one lock per lock path; the same path taken twice in one thread raises at once), strict read, whole write, broken files kept aside; the core's one read-with-retries (`_read_bytes`) and a migrate's put-back (`_put_back`).
 - `isaya_core/notes.py` — the Later inbox (later.json format 1, later-undo.json, later.lock in the data folder; `project` stored as a neutral key, handed out as a local path), the refusals (an old later.json FILE, format 0), `migrate` from the Terminal's old data folder, `convert` format 0 -> 1, CLI `add` / `migrate`.
-- `isaya_core/vault.py` — the read half of the Terminal's vault and `projects.json`.
+- `isaya_core/vault.py` — the read half of the Terminal's vault.
+- `isaya_core/projects.py` — the projects and their folders (`projects.json` in the shared data folder), read half.
 - `isaya_core/design.py` — the live design reader and validator, the design journey's position at a moment, `DEFAULT`.
 - `isaya_core/settings.py` — shared per-device settings in device.json: `workspaces_root()`, `code_root()`, `home_root()`, `roots()`, `adopt(key_path, value, source)` (writes a missing key once, marks it in `copied`).
 - `isaya_core/webfiles.py` — the `/core/` file gate every app's server uses: `read(name)` -> (bytes, type) or None; only .css/.woff2/.js inside `web/`.
@@ -81,6 +82,7 @@
 | isaya_core.windowplace (1.7) | `clean(raw) -> place` (raises ValueError), `save(home, place)`, `load(home) -> place \| None`, `screens() -> [(w, h, box)] \| None`, `flags(place, connected) -> [Chrome flags]`, `FILE` | — |
 | isaya_core.windowid (1.4, 1.5) | `start(app_id, pid)`, `find(app_id, profile=None) -> windows`, `show(windows) -> bool`, `windows_of(pid)`, `app_id_of(hwnd)`, `set_app_id(hwnd, app_id)`, `APP_IDS`; CLI `PID APP_ID` | — |
 | isaya_core.notes | `later_list()`, `later_add(text, project)`, `later_change(id, action, project)` (ValueError for an action not in `ACTIONS`), `ACTIONS`, `later_undo_info()`, `later_path()`, `undo_path()`, `lock_path()`, `data_folder()`, `old_folder()`, `migrate(say)`, `convert(report, say)`, `convert_plan(items, table)`, `FORMAT`, `MAX_TEXT`, `UNDO_KEEP`, `StoreError`; CLI `python -m isaya_core.notes add <text> [project]` / `migrate` | — |
+| isaya_core.projects (1.10) | `path(folder=None)`, `read(folder=None) -> (data, reason)` (PlacesError without a data folder), `NAME` | — |
 | isaya_core.vault | `vault_setting(env, local_json_folder)`, `check_vault(p, app, claude, claude_app, env)`, `read_projects(vault) -> (data, reason)`, `check`, `EMPTY`, `lp`, `read_json_strict`, `projects_file`, `VAULT_UNSET` | — |
 | isaya_core.design | `validate(body)`, `current(record, now)`, `position(journey, now)`, `load(path)`, `read(url, timeout, path)`, `DEFAULT`, `URL` | — |
 | tools/boot.py (= app `core_boot.py`) | `load(app, need, repo, local_json=(), quiet=False) -> module or None`, `CoreError`, `CoreMissing`, `CoreMismatch`, `last_error`, `default_folder(repo)`, `report(app, text, window=False)` | — |

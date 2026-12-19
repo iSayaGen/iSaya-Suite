@@ -74,9 +74,9 @@ class App:
                 "pins": self.pins.version() + self.seeker.finished, "later": self.terminal.later_stamp()}
 
     def _read_activity(self, snapshot):
-        """Takes in what the Terminal's log added. True when agents can be told apart: the Terminal is found, its vault is on and
+        """Takes in what the Terminal's log added. True when agents can be told apart: the Terminal is found, it has collected projects and
         there is a log. Otherwise everything counts as the person's own, which is a calm state."""
-        path = self.terminal.events_log() if snapshot.vault.state == "on" else None
+        path = self.terminal.events_log() if snapshot.projects.state == "on" else None
         return self.activity.refresh(path)
 
     def changes(self):
@@ -115,8 +115,8 @@ class App:
 
     def _list_is_whole(self, snapshot):
         """True when every source was really looked at. Otherwise a file missing from the list says nothing about the file:
-        with the vault off, every project's files are missing, and they have not gone anywhere."""
-        return (self.terminal.found and snapshot.vault.state == "on" and not snapshot.truncated
+        without the project list, every project's files are missing, and they have not gone anywhere."""
+        return (self.terminal.found and snapshot.projects.state == "on" and not snapshot.truncated
                 and not any(s.get("missing") or s.get("refused") for s in snapshot.sources))
 
     def _saved_text(self, row):
@@ -213,12 +213,12 @@ class App:
 
     def status(self):
         snapshot = self.index.current()
-        vault = snapshot.vault
-        reasons = [*self.settings.reasons, self.terminal.reason, vault.reason, *snapshot.reasons, *self.pin_notices()]
+        projects = snapshot.projects
+        reasons = [*self.settings.reasons, self.terminal.reason, projects.reason, *snapshot.reasons, *self.pin_notices()]
         if snapshot.truncated:
             reasons.append("The file limit was reached: some files are not listed.")
         return {"version": __version__,
                 "terminal": {"found": self.terminal.found, "reason": self.terminal.reason},
-                "vault": {"state": vault.state, "reason": vault.reason},
+                "projects": {"state": projects.state, "reason": projects.reason},
                 "files": len(snapshot.files), "truncated": snapshot.truncated, "sources": list(snapshot.sources),
                 "reasons": [r for r in reasons if r]}

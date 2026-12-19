@@ -380,10 +380,10 @@ def register_project(vault, harness, sid):
     new project with the dashboard closed too. The decision is the server's own (server.session_groups); it is asked only for a
     folder nobody knows, which is rare: it reads the whole event log. Never raises (the copy itself is done)."""
     from isaya_terminal import grouping
-    from isaya_terminal.projects_registry import Registry
+    from isaya_terminal.projects_registry import Registry, open_home
     try:
         meta = grouping.read_meta(os.path.join(os.fspath(vault), "store", "meta", "sessions", harness, f"{sid}.harness.json"))
-        reg = Registry(vault)
+        reg = Registry(open_home(vault))
         own = reg.base_path((meta or {}).get("cwd"))
         if own is None or reg.data() is None or reg.find(own) is not None:
             return False
@@ -403,21 +403,22 @@ def sessions_inside(vault, reg, folder):
     from isaya_terminal.projects_registry import _norm
     r = _norm(folder)
     events = {sid: (row["cwd"], row["harness"]) for sid, row in (server.all_sessions(wait=True) or {}).items()}
-    index = grouping.session_cwds(events, server.vault_metas(vault), server.folder_hints(reg))
+    index = grouping.session_cwds(events, server.vault_metas(vault) if vault else {}, server.folder_hints(reg))
     cwds = [c for c, _ in index.values()]
     return sum(1 for c in cwds if isinstance(c, str) and c.strip()
                and (_norm(c) == r or _norm(c).startswith(r + "\\") or _norm(c).startswith(r + "/")))
 
 
 def vault_projects(a):
-    """List the vault's projects (projects.json) and merge suggestions (a folder that is gone shows "(missing)"),
+    """List the projects (projects.json in the shared data folder) and merge suggestions (a folder that is gone shows "(missing)"),
     or merge / rename them / add or remove a folder."""
-    vault, why = paths.open_vault()
-    if vault is None:
-        print(why)
-        return 1
     from isaya_terminal import projects_registry
-    reg = projects_registry.Registry(vault)
+    vault = paths.open_vault()[0] if paths.vault_setting() else None
+    try:
+        reg = projects_registry.Registry(projects_registry.open_home(vault, paths.vault_setting()))
+    except Exception as e:  # no data folder, or an old list that cannot be read: the sentence says which
+        print(f"Stopped: {e}")
+        return 1
     if a.merge:
         reg.merge(*a.merge)
         print(f"Merged {a.merge[1]} into {a.merge[0]}.")
@@ -445,7 +446,7 @@ def vault_projects(a):
         return 1
     projects = data["projects"]
     if not projects:
-        print(f"No projects yet in {reg.file}. They appear when the dashboard groups sessions with the vault on.")
+        print(f"No projects yet in {reg.file}. They appear when iSaya Terminal is open.")
     for pid, p in sorted(projects.items()):
         print(f"{pid}  {p['name']}" + (f"  (git {p['git_root_commit'][:10]})" if p.get("git_root_commit") else ""))
         for path in p["paths"]:
@@ -468,7 +469,10 @@ def _reg_hints(vault, prov):
     """The registry + what the harness's folders add to the grouping (the same inputs the server uses)."""
     from isaya_terminal import grouping
     from isaya_terminal import projects_registry
-    reg = projects_registry.Registry(vault, grouping.project_name)
+    try:
+        reg = projects_registry.Registry(projects_registry.open_home(vault), grouping.project_name)
+    except Exception:
+        reg = None  # the folder names decide
     folders = prov.folders() if "projects" in prov.capabilities else []
     return reg, grouping.harness_hints(folders, reg, prov.folder_key, prov.name)
 
@@ -561,6 +565,13 @@ def vault_forget(a):
         print("Dry run: nothing removed. Run again with --yes to forget it.")
         return 1 if plan["errors"] else 0
     rep = vf.forget(vault, harness, sid)
+    if not rep["locked"] and (rep["tombstone"] or rep["removed"] or not rep["errors"]):
+        from isaya_terminal import groups_store, projects_registry
+        try:
+            if groups_store.drop(projects_registry.open_home(vault), harness, sid):
+                rep["removed"].append("the group you picked for it")
+        except Exception as e:
+            rep["errors"].append(f"the group you picked for it: {e}")
     if rep["locked"]:
         print("A vault sweep is running right now; try again in a minute. Nothing removed.")
         return 1

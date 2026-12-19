@@ -147,12 +147,12 @@ def test_a_broken_visits_file_is_an_empty_start_not_a_crash(world, serve, termin
     assert json.loads(client.request("POST", "/api/visit", body=b'{"start": true}', headers=JSON_HEAD)[1])["start"]["first_run"] is True
 
 
-def test_the_vault_off_means_everything_is_yours(s, terminal, monkeypatch):
+def test_no_projects_yet_means_everything_is_yours(s):
     stamp(s.a, s.clock[0] - 60)
     note = stamp(write(s.world.workbench / "n.md", "n\n"), s.clock[0] - 30)
     s.log.write_text(event(s.a, s.clock[0] - 59) + event(note, s.clock[0] - 29), encoding="utf-8")
     assert s.names()["a.md"] == "agent"
-    monkeypatch.setattr(terminal.core.vault, "vault_setting", lambda *a, **k: None)
+    s.world.registry.unlink()
     s.clock[0] += 1
     s.world.app()  # a new app reads the same visits.json
     out = s.changes()

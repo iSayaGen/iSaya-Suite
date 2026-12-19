@@ -30,7 +30,7 @@ import core_boot
 
 APP = Path(__file__).resolve().parent.parent  # the app folder, not this package
 NAME = "iSaya Terminal"
-NEED = (1, 9)  # the isaya-core API this code needs (1.9: isaya_core.adapters.claude_code.session; 1.8: isaya_core.displayname; 1.6: the design journey in design.json)
+NEED = (1, 10)  # the isaya-core API this code needs (1.10: isaya_core.projects; 1.9: isaya_core.adapters.claude_code.session; 1.8: isaya_core.displayname; 1.6: the design journey in design.json)
 
 CORE = None  # the isaya_core package once loaded
 CORE_ERROR = None  # why it could not be used (the full message), or None

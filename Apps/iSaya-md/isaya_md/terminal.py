@@ -1,10 +1,10 @@
-"""The bridge to iSaya Terminal: where it is, its folders, the vault and its projects, and the Later inbox.
+"""The bridge to iSaya Terminal: where it is, its folders, the projects it collects, and the Later inbox.
 
 Everything shared comes from isaya-core (`isaya_core.walk`, `places`, `vault`, `design`, `notes`), never from the Terminal's code: the
-walk rules, the Terminal's folders (events.jsonl, design.json), the vault setting and check, projects.json and the Later inbox. This
+walk rules, the Terminal's folders (events.jsonl, design.json), the vault setting, projects.json (isaya_core.projects) and the Later inbox. This
 module reads the Terminal's folder only to find out whether it is there (launch.py) and to start it (the command it builds).
 
-load(folder, core) never raises: without the Terminal the app still lists Workbench and Library, and `reason` and Vault.reason say why.
+load(folder, core) never raises: without the Terminal the app still lists Workbench and Library, and `reason` and Projects.reason say why.
 Without the core (quiet start) nothing can be listed, and `reason` says so.
 
 Read only, with two exceptions, both in the Later inbox: later_add() parks an idea, and later_set() ticks a note done or puts it back.
@@ -16,21 +16,22 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 NEEDED = ("launch.py",)  # what makes a folder the Terminal
+OPEN_ONCE = "No projects yet. They appear here once iSaya Terminal was open."
 NOT_INSTALLED = "Projects come from iSaya Terminal, which is not installed."
 TELL = "Set $ISAYA_TERMINAL or \"apps\" in isaya-core's device.json to its folder."
 
 
 @dataclass(frozen=True)
-class Vault:
-    """The Terminal vault's state (on, off, refused, missing, unreadable, unknown) and its project rows."""
-    state: str  # on, off, refused, missing, unreadable or unknown (no Terminal, or no core)
+class Projects:
+    """The person's projects, which iSaya Terminal collects, and where its vault is."""
+    state: str  # on, none (nothing collected yet), unreadable, unset (no data folder) or unknown (not read yet)
     hist: Path | None = None  # the configured vault: never listed, even when it is refused
     reason: str = ""
     rows: list = field(default_factory=list)  # project rows with "name" and "paths"
 
 
 class Terminal:
-    """Read-only link to iSaya Terminal's folder: vault, projects and design. Never writes there."""
+    """Read-only link to iSaya Terminal's folder: projects and design. Never writes there."""
     def __init__(self, folder, core):
         self.folder = Path(folder) if folder is not None else None  # None: the core found no Terminal folder
         self.core = core  # the isaya_core module (the app never runs without it)
@@ -140,36 +141,23 @@ class Terminal:
         except Exception as e:
             return f"The note could not be changed ({e.__class__.__name__})."
 
-    def vault(self):
-        """The vault's state and its project rows. Workbench and Library do not depend on this. Never raises."""
-        if not self.found:
-            hist = None  # the vault and the Terminal's data folder stay refused without the Terminal: only its app folder is missing
-            try:
-                hist = self.core.vault.vault_setting(os.environ, self.folders().data)
-            except Exception:
-                pass
-            return Vault("unknown", hist, NOT_INSTALLED)
+    def projects(self):
+        """The person's projects (isaya_core.projects, in the shared data folder), and the Terminal's vault, which is never listed.
+        Workbench and Library do not depend on this. Never raises."""
+        still = " Projects stay empty; your other folders still work."
         hist = None
         try:
-            folders = self.folders()
-            hist = self.core.vault.vault_setting(os.environ, folders.data)
-            return self._vault(hist, folders)
+            hist = self.core.vault.vault_setting(os.environ, self.folders().data)
+            data, why = self.core.projects.read()
+            if data is None:
+                return Projects("unreadable", hist, f"{why}.{still}")
+            if not data["projects"]:
+                return Projects("none", hist, OPEN_ONCE if self.found else NOT_INSTALLED)
+            return Projects("on", hist, rows=list(data["projects"].values()))
+        except self.core.places.PlacesError as e:
+            return Projects("unset", hist, f"{e}{still}")
         except Exception as e:  # keep hist: a configured vault is never listed, whatever went wrong
-            return Vault("unreadable", hist, f"The vault could not be read ({e.__class__.__name__}: {e})."[:300])
-
-    def _vault(self, hist, folders):
-        vault = self.core.vault
-        if hist is None:
-            return Vault("off", reason="Vault off: " + vault.VAULT_UNSET + ". Projects stay empty; Workbench and Library still work.")
-        why = vault.check_vault(hist, folders.app, folders.claude, folders.claude_app)
-        if why:
-            return Vault("refused", hist, f"Vault off: {why}. Projects stay empty; Workbench and Library still work.")
-        if not hist.is_dir():
-            return Vault("missing", hist, f"The vault folder does not exist yet ({hist}). Projects stay empty; Workbench and Library still work.")
-        data, why = vault.read_projects(hist)
-        if data is None:
-            return Vault("unreadable", hist, f"{why}. Projects stay empty; Workbench and Library still work.")
-        return Vault("on", hist, rows=list(data["projects"].values()))
+            return Projects("unreadable", hist, f"The projects could not be read ({e.__class__.__name__}: {e}).{still}"[:300])
 
 
 def load(folder, core):

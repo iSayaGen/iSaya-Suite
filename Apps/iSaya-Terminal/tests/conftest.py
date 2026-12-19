@@ -70,3 +70,4 @@ def own_core_home(tmp_path, monkeypatch):
     """Each test gets its own device.json folder (inside the run's temp root): a setting copied into it by
     isaya_core.settings.adopt never leaks to another test."""
     monkeypatch.setenv("ISAYA_CORE_HOME", str(ROOT / "core-homes" / tmp_path.name))
+    monkeypatch.setenv("ISAYA_DATA", str(ROOT / "data-homes" / tmp_path.name))  # projects.json and the picked groups too

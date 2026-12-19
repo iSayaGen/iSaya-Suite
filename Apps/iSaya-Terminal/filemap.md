@@ -29,7 +29,8 @@
 - `isaya_terminal/audio_capture.py` — the audio helper for the sound-reactive designs (WASAPI loopback, frequency bands).
 - `isaya_terminal/design_state.py` — saves the design the page published (`POST /design`) for other apps (`docs/design-state.md`).
 - `isaya_terminal/grouping.py` — which group a session belongs to; one rule for `/groups`, the Projects panel and vault search.
-- `isaya_terminal/projects_registry.py` — the vault's project registry (`store\meta\projects.json`).
+- `isaya_terminal/projects_registry.py` — the project registry (`projects.json` in the shared data folder) and the one-time copy from the vault (decision 0023).
+- `isaya_terminal/groups_store.py` — the group a person picked for a session (`harness\<harness>\groups.json` in the shared data folder).
 - `isaya_terminal/vaultlib.py` — safe file operations in the vault's `store\`; data-safety critical.
 - `isaya_terminal/vault_search.py` — read-only search of the raw copies (decision 0010).
 - `isaya_terminal/vault_forget.py` — the Forget list and forgetting one session (decision 0004).

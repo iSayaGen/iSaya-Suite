@@ -81,8 +81,8 @@ def test_terminal_missing_never_raises(tmp_path, core):
     before = list(sys.path)
     t = terminal.load(tmp_path / "nothing", core)
     assert not t.found and "ISAYA_TERMINAL" in t.reason
-    v = t.vault()
-    assert v.state == "unknown" and v.reason == terminal.NOT_INSTALLED
+    v = t.projects()
+    assert v.state == "none" and v.reason == terminal.NOT_INSTALLED
     assert t.events_log() is None and isinstance(t.later_open(), list)  # the Later notes need only the core
     assert sys.path == before
 
@@ -91,7 +91,7 @@ def test_a_folder_with_launch_py_is_the_terminal(tmp_path, core):
     write(tmp_path / "launch.py", "")
     t = terminal.load(tmp_path, core)
     assert t.found and t.reason == ""
-    assert t.vault().state in ("on", "off", "refused", "missing", "unreadable")
+    assert t.projects().state == "none" and t.projects().reason == terminal.OPEN_ONCE
 
 
 def test_the_later_notes_never_import_terminal_code(tmp_path, monkeypatch, core):

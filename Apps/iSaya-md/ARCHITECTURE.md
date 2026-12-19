@@ -20,7 +20,7 @@ All Python lives in the `isaya_md` package, plus `run.py`, so no name can clash 
 |---|---|---|
 | Settings | `settings.py` | Data folder and `local.json`. A missing or broken file gives defaults and a reason. |
 | Core link | `corelink.py`, `core_boot.py` | Finds and loads isaya-core. In a terminal a missing or wrong core stops the start with a full message; started detached it prints one line (shown by the Terminal's health list). Either way nothing starts: the app never runs without the core. |
-| Terminal bridge | `terminal.py` | Finds the Terminal folder, asks the core for its folders, the vault's state and project rows, and reads, adds and ticks Later notes (through `isaya_core.notes`). Imports no Terminal code. Never raises. |
+| Terminal bridge | `terminal.py` | Finds the Terminal folder, asks the core for its folders, the project rows, and reads, adds and ticks Later notes (through `isaya_core.notes`). Imports no Terminal code. Never raises. |
 | Parsing | `frontmatter.py`, `markdown.py` | The YAML subset, and title, headings, raw links and pointer-only detection from one text. |
 | Linking | `links.py` | Raw links to listed files, and backlinks. |
 | Classifying | `classify.py` | `where` and `group` of a file. |
@@ -56,20 +56,20 @@ All Python lives in the `isaya_md` package, plus `run.py`, so no name can clash 
 
 ## The Terminal bridge
 
-`terminal.load(folder, core)` only checks that the folder holds `launch.py`. The walk rules, the Terminal's folders, the vault and its projects, and the design all come from isaya-core (`walk`, `places`, `vault`, `design`); no Terminal code is imported for them. Without the Terminal the app still starts: Workbench and Library are listed, projects are not, the design is the core's (the Terminal's data folder's last design, else the default), and `/api/status` says why and what to do. The vault and the Terminal's data folder stay refused even then: their places come from the core's folder rules, which need only the data folder, not the app folder.
+`terminal.load(folder, core)` only checks that the folder holds `launch.py`. The walk rules, the Terminal's folders, the projects, the place of the vault and the design all come from isaya-core (`walk`, `places`, `projects`, `vault`, `design`); no Terminal code is imported for them. Without the Terminal the app still starts: Workbench, Library and the projects collected so far are listed, the design is the core's (the Terminal's data folder's last design, else the default), and `/api/status` says why and what to do. The vault and the Terminal's data folder stay refused even then: their places come from the core's folder rules, which need only the data folder, not the app folder.
 
 No Terminal code is imported any more. The Later inbox lives in the core (`isaya_core.notes`, in the shared data folder, imported when first needed), so it needs the core but not the Terminal. Read only, with two exceptions: `later_add()` parks an idea (`notes.later_add`), and `later_set(id, done)` ticks a note done or puts it back (`notes.later_change`). They write the same `later.json` as the Terminal's Later panel and `/note`, so a note exists once, and this app keeps no copy of it. `later_open()` reads the notes that are not done and `later_has(id)` asks whether one exists; both give `None` when the core or its notes are not reachable (`later_reason` says why, e.g. the notes are not migrated yet). Each write is checked by reading the file again. `projects.json` is only read, never registered into. The event log path comes from the core's folder rules; the Terminal's folder is only looked at for `launch.py`. The vault goes through the core's `vault.vault_setting()`, `vault.check_vault()` and `vault.read_projects()`:
 
-| Vault state | Meaning | Projects |
+The projects come from `projects.json` in the shared data folder (`isaya_core.projects`), which the Terminal fills; the vault plays no part.
+
+| Projects state | Meaning | Projects |
 |---|---|---|
 | `on` | readable | listed |
-| `off` | not set | none |
-| `refused` | set, but `check_vault` says no | none |
-| `missing` | set, folder does not exist | none |
+| `none` | nothing collected yet | none |
+| `unset` | no shared data folder | none |
 | `unreadable` | `projects.json` cannot be used | none |
-| `unknown` | no Terminal | none |
 
-A set vault is passed to the walk as `hist` in every state, also `unknown` without the Terminal, so a vault inside Workbench or Library is never listed. Workbench and Library do not depend on the vault.
+A set vault is passed to the walk as `hist` in every state, so a vault inside Workbench or Library is never listed. Workbench and Library do not depend on the projects.
 
 ## Data
 
@@ -110,7 +110,7 @@ The files on disk are the truth (decision 0001). Nothing is stored: the list liv
 **Map hover mark.** `focus.hover` (a file under the pointer in the Tree or in a Page link or mention) rings that file and shows its name, like a pointed-at Pick up row: nothing dims, the sphere never turns. `focus.peek` and a pointed-at Pick up row win; a file not on the layout shows nothing.
 
 
-**Cache and `rev`.** Parsed facts are cached in memory by `(mtime_ns, size)`. The disk is walked on demand, at most every 3 seconds; a path that is not listed may force a walk, at most once a second, because the file may be new. `rev` goes up when any file, source or vault state changed. A failed walk keeps the last list. A list is never changed after it is published, so threads share it without a lock. `truncated` says the walk hit its file limit.
+**Cache and `rev`.** Parsed facts are cached in memory by `(mtime_ns, size)`. The disk is walked on demand, at most every 3 seconds; a path that is not listed may force a walk, at most once a second, because the file may be new. `rev` goes up when any file, source or projects state changed. A failed walk keeps the last list. A list is never changed after it is published, so threads share it without a lock. `truncated` says the walk hit its file limit.
 
 **Reading.** `text`, `hash` (sha256 of the raw bytes), `mtime_ns`, `size`, `encoding` (`utf-8`, `utf-8-bom`, `other`), `eol` (`lf`, `crlf`, `mixed`, `none`; a lone CR counts as `mixed`) and `readonly`. Line endings stay in `text`. A BOM is taken out of `text`. Not valid UTF-8, or a read-only file, gives `readonly: true`. `mtime_ns` is larger than a JavaScript number can hold exactly, so a page may only compare it for equality; `hash` is what guards a save.
 
@@ -126,7 +126,7 @@ The temp file is removed on every failure path. If the file cannot be looked at 
 
 **Visits.** `visits.json` in the data folder holds, per file, the mtime last seen and when, plus the last sign of life and the current session. A session ends after 5 minutes without a sign of life; it keeps its baseline, so a reload or a restart never resets "since your last visit". A file counts as changed when its mtime is newer than the mtime last seen; a file never seen counts when it is newer than the baseline. The file is written whole with isaya-core's `store.write_whole` (temp name per thread, fsync, retries on Windows locks); a failed write is dropped; a missing or broken file is an empty start. `window.json` is written the same way.
 
-**Who changed it.** `activity.py` reads the Terminal's `events.jsonl`, only with the vault on. An `edit` event after the last look makes a change an agent's, and anything else counts as the person's own. `by_agent` names the files whose newest change came from an agent (an event no more than 2 seconds older than the file), new to the person or not. The Terminal moves a full log (5 MB) into `events-archive/`, so the newest archive file is read too, at the first look and after a move. What was learned stays when a log moves or is cut, because an edit that happened stays true.
+**Who changed it.** `activity.py` reads the Terminal's `events.jsonl`, only when there are projects. An `edit` event after the last look makes a change an agent's, and anything else counts as the person's own. `by_agent` names the files whose newest change came from an agent (an event no more than 2 seconds older than the file), new to the person or not. The Terminal moves a full log (5 MB) into `events-archive/`, so the newest archive file is read too, at the first look and after a move. What was learned stays when a log moves or is cut, because an edit that happened stays true.
 
 **Pins.** The store is isaya-core's (`isaya_core.comments`, decision 0018): `comments.json` in the shared data folder, device-neutral keys on disk, local paths in what this app sees, written whole under an OS lock on `comments.lock`, a fresh read before each change, because two programs write it (the server and `run.py pin`). A file that makes no sense is kept as `comments.broken-*.json` and comments start empty, with a line for the person; a file that cannot be read right now fails the change. A pin keeps its block as it was, unless the person puts it on another block or ticks a task box in it (decision 0027) (the anchor: hash, position, nearest heading, excerpt, up to 2000 characters of text). Where a pin is now is worked out in the page from saved text with the core's comment logic (`/core/isaya-blocks.js`) and never stored, so a block whose text comes back has its pin back. A pin whose path is not in a whole list is lost, also worked out and never stored. `Seeker` (`pins.py`, this app's own) looks for the files of gone paths in its own thread: one file that holds at least half of the evidence blocks, with no other file holding any, re-attaches them. `find_moves` reports whether it looked everywhere (`status["complete"]`); the Seeker remembers a search as done (`_looked`) only when it did, so one that missed a locked file or hit the byte budget is repeated on the next change of the list. Evidence is a block of at least 40 characters and 6 words, no heading or rule. Anything else stays lost, for the person to attach or delete. The app never drops a pin; only the person deletes one, and the last 50 wait in `trash` for the undo.
 
@@ -185,7 +185,7 @@ Images are not in the list, so `check_asset` first checks the spelling, before a
 | `GET /static/...` | files from `static/` and its subfolders: js, css, woff2, png, svg, html (`server.static_file`: the same gate as isaya-core's `webfiles.read`, ASCII names only, read errors are 404; its own copy because the core's gate serves only the core's kinds of file; `tests/test_core_route.py` keeps the two alike) |
 | `GET /api/tick` | the heartbeat of the page with this id (`?page=`), once a second: `{design, rev, open, changes, pins, later}`. `design` is what `/api/design` answers, `open` a pending file id or null, handed out once, `changes` a counter that moves when who changed what could have moved, `pins` one that moves when `pins.json` changed or a search for moved files ended, `later` a stamp that moves when the Terminal's `later.json` changed (null without one; it only asks for the file's facts). A tick also marks the window as alive |
 | `POST /api/open` | body `{id}` with a file id: the next tick hands it to the page. For the launcher; normal token rules |
-| `GET /api/status` | `version`, `terminal` (`found`, `reason`), `vault` (`state`, `reason`), `files`, `truncated`, `sources`, `reasons` |
+| `GET /api/status` | `version`, `terminal` (`found`, `reason`), `projects` (`state`, `reason`), `files`, `truncated`, `sources`, `reasons` |
 | `GET /api/files?rev=` | `{rev, files, sources, truncated}`, or `{rev, unchanged: true}` |
 | `GET /api/file?path=` | the file (see Reading) |
 | `GET /api/stat?path=` | `{mtime_ns, size}`: cheap, for noticing changes on disk |
@@ -366,7 +366,7 @@ Vanilla JS as ES modules, no build step. Only `main.js` starts anything; every o
 
 **Keys.** `1`-`4` Tree view, `W` Map Normal/Wide, `[` `]` fold, `F` focus, `Esc` closes the top popup. `bindKey` ignores keys while typing in an input, textarea, select or contenteditable and over a popup, unless the binding says `typing: true`. The newest binding that counts wins.
 
-**States.** The state bar under the top bar shows "iSaya md server stopped" with its command, and the Terminal's `reason` when its folder is not found; the list keeps working where there is one. Loading and the vault's reason show inside the Tree body.
+**States.** The state bar under the top bar shows "iSaya md server stopped" with its command, and the Terminal's `reason` when its folder is not found; the list keeps working where there is one. Loading and the projects' reason show inside the Tree body.
 
 ## Tests
 

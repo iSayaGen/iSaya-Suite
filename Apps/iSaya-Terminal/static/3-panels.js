@@ -139,12 +139,11 @@ function renderLeft(){
     <span class="k" style="color:${KC[e.kind]||"#8b8a86"}">${e.kind === "done" ? "finished" : e.kind}</span></div>`).join("");
 }
 
-/* ---------- group picker: file a session under another group (saved in the vault: user.json, written by the server) ---------- */
+/* ---------- group picker: file a session under another group (saved in the shared data folder: groups.json, written by the server) ---------- */
 const GSRC = ["you", "sidebar", "project"], GSRC_LONG = {you: "you (picked in iSaya)", sidebar: "Claude's sidebar", project: "project folder"};
 const AUTO_SRC = {sidebar: "Claude sidebar", project: "project", general: "General"};
-const GRP_OFF = `<h4>Group</h4><div class="empty">Groups you pick are saved in the vault. Turn it on: set ISAYA_VAULT or "vault" in local.json.</div>`;
 function closeGrpPick(){ $("grpPick")?.remove(); document.querySelectorAll(".sess .grp.on").forEach(b => b.classList.remove("on")); }
-async function openGrpPick(sid, focus = false){
+function openGrpPick(sid, focus = false){
   closeGrpPick(); const s = S[sid]; if (!s) return;
   const cur = GROUPS[sid], now = cur?.group || projGroup(s.cwd), auto = cur?.auto, rows = [...GRP_SHOWN];
   if (auto && !rows.some(([g]) => g === auto.group)) rows.push([auto.group, auto.source === "general" ? "" : auto.source]);
@@ -156,7 +155,6 @@ async function openGrpPick(sid, focus = false){
   p.querySelectorAll(".gp-r").forEach(r => r.onclick = () => r.dataset.auto ? pickGroup(sid, null) : r.dataset.g === now ? closeGrpPick() : pickGroup(sid, r.dataset.g));
   const inp = p.querySelector(".gp-new"); if (focus) inp.focus();
   inp.onkeydown = ev => { if (ev.key === "Enter") { ev.preventDefault(); const v = inp.value.trim(); if (v) pickGroup(sid, v); } }; // Esc: the listener below
-  try { const st = await (await fetch("/status")).json(); if (st.vault && !st.vault.on && $("grpPick") === p) { p.innerHTML = GRP_OFF; placeGrpPick(p); } } catch {}
 }
 function placeGrpPick(p){ // anchored by session id: the cards are rebuilt often, so look the button up each time
   const btn = document.querySelector(`.sess .grp[data-grp="${CSS.escape(p.dataset.sid)}"]`);
@@ -171,7 +169,6 @@ async function pickGroup(sid, group, undo = true){
   const prev = GROUPS[sid]?.source === "you" ? GROUPS[sid].group : null; // what Undo puts back (null = automatic)
   let r; try { r = await isayaPost("/session/group", {id: sid, group}); } catch { return note("Server not reachable"); }
   const d = await r.json().catch(() => ({}));
-  if (r.status === 409 && d.error === "vault off") { const p = $("grpPick"); return p ? (p.innerHTML = GRP_OFF, placeGrpPick(p)) : note("Groups you pick are saved in the vault: turn it on first"); }
   if (!r.ok) { closeGrpPick(); return note("Group not saved: " + (d.reason || d.error || r.status), 5000); }
   GROUPS[sid] = d; closeGrpPick(); renderLeft();
   if (undo) undoable(`Moved to ${d.group}`, () => pickGroup(sid, prev, false)); // the change is saved already: Undo reverts it (7-board.js)

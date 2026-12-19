@@ -224,8 +224,7 @@ Markdown library any more (decision 0010); you find old sessions with `isaya.py 
     raw\<harness>\<id>\        byte-for-byte copies of transcripts (subagents, memory snapshots)
     meta\
       sessions\<harness>\      <id>.harness.json (where it came from, cwd, times, title, sidebar group, gone date)
-                               <id>.user.json (your group choice)
-      projects.json  tombstones.json  copier-log.jsonl  backup.json
+      tombstones.json  copier-log.jsonl  backup.json
       render\                  state of the retired renderer (no longer read; left in place)
 ```
 
@@ -234,8 +233,6 @@ Markdown library any more (decision 0010); you find old sessions with `isaya.py 
 | File | Only writer |
 |---|---|
 | `raw\`, `harness.json`, `copier-log.jsonl` | the copier (`vault_copy.py`) |
-| `user.json` | the server, on `POST /session/group` |
-| `projects.json` | `projects_registry.py` (auto-fill, `isaya.py vault projects`) |
 | `tombstones.json` | `isaya.py vault forget` (the copier only reads it) |
 | `backup.json` | `vault_backup.py` |
 
@@ -256,15 +253,19 @@ present but unreadable raises and is never reset, so one broken file stops its f
 ### Grouping (`grouping.py`)
 
 One decision for the server's `/groups`, the Projects panel and vault search, so they always agree.
-Order: **you** (`user.json`) > **harness sidebar** > **project registry** > **General**. Names that differ only in case,
+Order: **you** (`groups.json`) > **harness sidebar** > **project registry** > **General**. Names that differ only in case,
 spaces, `-` or `_` are one group. A session whose own folder has no project (scratch, temp, a folder of workspaces, home)
 counts under the project of the harness folder it is stored in (`harness_hints`: matched by `folder_key`, only when exactly
 one project has that folder name), so a session started in scratch and moved into a project groups with that project. The group picker on a session card saves your choice with `POST /session/group`
-(409 when the vault is off or a `user.json` is unreadable).
+into `<data>\harness\<harness>\groups.json` (`groups_store.py`; 409 without a data folder or when that file is unreadable).
 
 ### Project registry (`projects_registry.py`)
 
-`projects.json` fills itself: a working folder registers as a project on first sight. A Claude worktree counts as its parent
+`<data>\projects.json` in the shared data folder (decision 0023; iSaya md reads it too, through `isaya_core.projects`), with or without
+the vault. An older version kept it and the picked groups in the vault: `open_home` copies both once, while the data folder has no
+list yet, and leaves the vault's files. While that vault cannot be reached it waits: no new list ever hides the old one.
+
+It fills itself: a working folder registers as a project on first sight. A Claude worktree counts as its parent
 repo; scratch and temp folders (`scratch-…` or a plain `scratch`), a `Workspaces` folder (it only holds workspaces, each its
 own project), the home folder and drive roots have no project. Projects that share a git root commit are only
 a **merge suggestion**, never merged automatically. You edit with `isaya.py vault projects [--merge KEEP OTHER] [--rename ID NAME]
@@ -310,7 +311,7 @@ N days ago" and the health list nags when it is more than 3 days old. Decision r
 
 `isaya.py vault forget ID [--yes]` (`vault_forget.py`) removes one session for good. Without `--yes` it only shows what would go.
 The **tombstone is written first**, so a crash cannot leave a session that the next sweep copies back; then its raw copies,
-`harness.json`, `user.json` and their `.bak` files go. Nothing outside `store\` is touched.
+`harness.json` and their `.bak` files go, and the group you picked for it. Nothing else outside `store\` is touched.
 
 ## Token usage (`adapters/claude_code/usage.py`)
 

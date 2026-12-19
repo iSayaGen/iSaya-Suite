@@ -28,8 +28,13 @@ S2 = "22222222-aaaa-4bbb-8ccc-000000000002"
 S3 = "33333333-aaaa-4bbb-8ccc-000000000003"
 
 
-def write_projects(vault, projects):
-    f = Path(vault) / "store" / "meta" / "projects.json"
+def home():
+    """This test's shared data folder."""
+    return places.data_folder()
+
+
+def write_projects(folder, projects):
+    f = Path(folder) / "projects.json"
     f.parent.mkdir(parents=True, exist_ok=True)
     f.write_text(json.dumps({"version": 1, "projects": projects}), encoding="utf-8")
     return f
@@ -65,7 +70,7 @@ def test_scratch_and_temp_folders_have_no_project(tmp_path):
     assert reg.resolve(r"C:\work\scratch-abc123") is None
     assert reg.resolve(os.path.join(tempfile.gettempdir(), "some-run")) is None
     assert reg.resolve(r"C:\work\Scratch-x\.claude\worktrees\w") is None
-    assert not (tmp_path / "store" / "meta" / "projects.json").exists()  # nothing registered
+    assert not (tmp_path / "projects.json").exists()  # nothing registered
 
 
 def test_shared_scratch_and_workspaces_folders_have_no_project(tmp_path):
@@ -90,7 +95,7 @@ def test_auto_register_makes_unique_ids(tmp_path):
     assert reg.resolve(r"C:\a\My Demo") == "my-demo"
     assert reg.resolve(r"C:\b\my_demo") == "my-demo-2"
     assert reg.resolve(r"C:\c\my demo") == "my-demo-3"
-    data = json.loads((tmp_path / "store" / "meta" / "projects.json").read_text(encoding="utf-8"))
+    data = json.loads((tmp_path / "projects.json").read_text(encoding="utf-8"))
     assert data["version"] == 1
     assert data["projects"]["my-demo-2"] == {"name": "my_demo", "paths": [r"C:\b\my_demo"], "git_root_commit": None}
 
@@ -108,11 +113,10 @@ def test_git_root_commit_is_recorded_once(tmp_path, monkeypatch):
     calls = []
     real = pr.git_root_commit
     monkeypatch.setattr(pr, "git_root_commit", lambda p: calls.append(p) or real(p))
-    vault = tmp_path / "vault"
-    reg = pr.Registry(vault)
+    reg = pr.Registry(home())
     assert reg.resolve(str(repo)) == "repo"
     assert reg.data()["projects"]["repo"]["git_root_commit"] == head
-    reg2 = pr.Registry(vault)  # a fresh reader (no memo): the path is known, git is not asked again
+    reg2 = pr.Registry(home())  # a fresh reader (no memo): the path is known, git is not asked again
     assert reg2.resolve(str(repo / "sub")) == "repo" and len(calls) == 1
 
 
@@ -134,12 +138,11 @@ def test_suggestions_merge_and_rename(tmp_path):
         reg.rename("nope", "x")
     with pytest.raises(ValueError):
         reg.rename("a", "bad\nname")
-    assert (tmp_path / "store" / "meta" / "projects.json.bak").exists()  # every write keeps the previous version
+    assert (tmp_path / "projects.json.bak").exists()  # every write keeps the previous version
 
 
 def test_unreadable_projects_json_is_never_overwritten(tmp_path):
-    f = tmp_path / "store" / "meta" / "projects.json"
-    f.parent.mkdir(parents=True)
+    f = tmp_path / "projects.json"
     f.write_bytes(b"{broken")
     reg = pr.Registry(tmp_path)
     assert reg.resolve(r"C:\work\new") is None and "unreadable" in reg.error
@@ -170,7 +173,7 @@ def ev(sid, cwd, harness="claude-code"):
 def reset():
     server._home["asked"] = False
     server._sess.update(next=0, map={})
-    server._reg.update(vault=None, reg=None)
+    server._reg.update(data=None, reg=None)
     server._users.clear()
     server._reported.clear()
     server._oldg.update(key=None, t=0.0, out={})
@@ -228,7 +231,7 @@ def test_groups_without_a_vault_fall_back_to_folders(srv):
 
 
 def test_groups_use_the_registry_with_the_vault_on(srv, vault):
-    write_projects(vault, {"demo": proj("Demo Project", r"C:\work\demo", r"D:\other\demo-copy")})
+    write_projects(home(), {"demo": proj("Demo Project", r"C:\work\demo", r"D:\other\demo-copy")})
     srv["events"] = [ev(S1, r"C:\work\demo"), ev(S2, r"D:\other\demo-copy\sub"), ev(S3, r"C:\work\demo\.claude\worktrees\w1")]
     g = groups(srv["base"])
     assert {g[s]["group"] for s in (S1, S2, S3)} == {"Demo Project"} and g[S1]["source"] == "project"
@@ -239,7 +242,7 @@ def test_sessions_in_home_do_not_capture_projects_below(srv, vault, monkeypatch)
     srv["events"] = [ev(S1, r"C:\Users\demo"), ev(S2, r"C:\Users\demo\proj"), ev(S3, r"C:\Users\demo\proj\sub")]
     g = groups(srv["base"])
     assert g[S1]["group"] == "General" and g[S2]["group"] == g[S3]["group"] == "proj"
-    data = json.loads((vault / "store" / "meta" / "projects.json").read_text(encoding="utf-8"))["projects"]
+    data = json.loads((home() / "projects.json").read_text(encoding="utf-8"))["projects"]
     assert data == {"proj": proj("proj", r"C:\Users\demo\proj")}
 
 
@@ -260,15 +263,16 @@ def test_post_sets_and_null_clears_the_group(srv, vault):
     srv["events"] = [ev(S1, r"C:\work\demo")]
     code, d = post(srv["base"], {"id": S1, "group": "  Research  "})
     assert code == 200 and d == {"group": "Research", "source": "you", "auto": {"group": "demo", "source": "project"}}
-    f = vault / "store" / "meta" / "sessions" / "claude-code" / f"{S1}.user.json"
-    saved = json.loads(f.read_text(encoding="utf-8"))
+    f = home() / "harness" / "claude-code" / "groups.json"
+    whole = json.loads(f.read_text(encoding="utf-8"))
+    saved = whole["groups"][S1]
     assert saved["group"] == "Research" and saved["updated"].endswith("Z")
     assert groups(srv["base"])[S1]["source"] == "you"
     saved["title"] = "a later override"  # keys the group picker does not own stay
-    f.write_text(json.dumps(saved), encoding="utf-8")
+    f.write_text(json.dumps(whole), encoding="utf-8")
     code, d = post(srv["base"], {"id": S1, "group": None})
     assert code == 200 and d["group"] == d["auto"]["group"] == "demo" and d["source"] == "project"
-    saved = json.loads(f.read_text(encoding="utf-8"))
+    saved = json.loads(f.read_text(encoding="utf-8"))["groups"][S1]
     assert saved["group"] is None and saved["title"] == "a later override"
 
 
@@ -281,18 +285,60 @@ def test_post_validation(srv, vault):
     assert post(base, {"id": S1, "group": "x" * 60})[0] == 200
     assert post(base, {"id": S1, "group": "a"}, token=False)[0] == 403
     assert post(base, {"id": S1, "group": "a"}, headers={"Origin": "http://evil.example"})[0] == 403
-    assert not (vault / "store" / "meta" / "sessions" / "claude-code" / "..").resolve().joinpath("x.user.json").exists()
+    assert list(json.loads((home() / "harness" / "claude-code" / "groups.json").read_text(encoding="utf-8"))["groups"]) == [S1]
 
 
-def test_post_with_the_vault_off_is_409(srv):
-    code, d = post(srv["base"], {"id": S1, "group": "a"})
-    assert code == 409 and d["error"] == "vault off" and d["reason"].startswith("Vault off: ")
-
-
-def test_unreadable_user_json_is_ignored_and_never_overwritten(srv, vault):
+def test_projects_and_groups_need_no_vault(srv):
     srv["events"] = [ev(S1, r"C:\work\demo")]
-    f = vault / "store" / "meta" / "sessions" / "claude-code" / f"{S1}.user.json"
-    groups(srv["base"])  # makes the vault folders
+    assert groups(srv["base"])[S1]["group"] == "demo" and read_projects() == {"demo": proj("demo", r"C:\work\demo")}
+    assert post(srv["base"], {"id": S1, "group": "a"})[1]["source"] == "you"
+
+
+def test_post_without_a_data_folder_is_409(srv, monkeypatch):
+    monkeypatch.setattr(places, "data_folder", lambda: (_ for _ in ()).throw(places.PlacesError("not set: run setup")))
+    code, d = post(srv["base"], {"id": S1, "group": "a"})
+    assert code == 409 and d == {"error": "no data folder", "reason": "not set: run setup"}
+
+
+# ---------- what an older version kept in the vault ----------
+def old_vault(vault, projects, **groups_):
+    meta = vault / "store" / "meta"
+    (meta / "sessions" / "claude-code").mkdir(parents=True)
+    (meta / "projects.json").write_text(projects if isinstance(projects, str) else json.dumps({"version": 1, "projects": projects}), encoding="utf-8")
+    for sid, text in groups_.items():
+        (meta / "sessions" / "claude-code" / f"{sid}.user.json").write_text(text, encoding="utf-8")
+    return meta
+
+
+def test_the_vaults_list_and_groups_are_taken_over_once(srv, vault):
+    meta = old_vault(vault, {"x": proj("Old Name", r"C:\work\demo")}, s1='{"group": "Mine", "title": "t"}', s2="{nope")
+    srv["events"] = [ev("s1", r"C:\work\demo"), ev("s3", r"C:\work\demo")]
+    g = groups(srv["base"])
+    assert g["s1"]["group"] == "Mine" and g["s3"]["group"] == "Old Name"
+    assert json.loads((meta / "projects.json").read_text(encoding="utf-8"))["projects"] == read_projects()  # the old one stays
+    assert post(srv["base"], {"id": "s1", "group": None})[0] == 200
+    pr.Registry(home()).rename("x", "New Name")
+    g = groups(srv["base"])
+    assert g["s1"]["group"] == "New Name"  # not taken over again
+
+
+def test_an_unreadable_old_list_is_never_hidden_by_a_new_one(srv, vault):
+    old_vault(vault, "[1, 2")
+    srv["events"] = [ev(S1, r"C:\work\demo")]
+    assert groups(srv["base"])[S1]["group"] == "demo" and not (home() / "projects.json").exists()
+    server.HEALTH.clear()
+
+
+def test_a_vault_on_an_unplugged_drive_is_waited_for(tmp_path):
+    with pytest.raises(ValueError, match="cannot be reached"):
+        pr.open_home(None, tmp_path / "gone")
+    (tmp_path / "refused").mkdir()
+    assert pr.open_home(None, tmp_path / "refused") == home() == pr.open_home()
+
+
+def test_unreadable_groups_are_ignored_and_never_overwritten(srv):
+    srv["events"] = [ev(S1, r"C:\work\demo")]
+    f = home() / "harness" / "claude-code" / "groups.json"
     f.parent.mkdir(parents=True, exist_ok=True)
     f.write_bytes(b"{nope")
     server.HEALTH.clear()
@@ -300,13 +346,13 @@ def test_unreadable_user_json_is_ignored_and_never_overwritten(srv, vault):
         assert groups(srv["base"])[S1]["source"] == "project"
     assert sum("unreadable" in h["msg"] for h in server.HEALTH) == 1  # reported once, not on every poll
     code, d = post(srv["base"], {"id": S1, "group": "Mine"})
-    assert code == 409 and d["error"] == "unreadable user.json"
+    assert code == 409 and d["error"] == "unreadable groups.json"
     assert f.read_bytes() == b"{nope"
     server.HEALTH.clear()
 
 
 def test_unreadable_projects_json_falls_back_to_folders(srv, vault):
-    f = write_projects(vault, {})
+    f = write_projects(home(), {})
     f.write_bytes(b"[1, 2")
     srv["events"] = [ev(S1, r"C:\work\demo")]
     server.HEALTH.clear()
@@ -336,7 +382,6 @@ def test_user_override_beats_the_harness_after_a_recopy(srv, vault, tmp_path, mo
         rep = vault_copy.sweep(claude, app, vault)
         assert not rep["errors"] and rep["copied"] == 1
         assert json.loads((meta / f"{S1}.harness.json").read_text(encoding="utf-8"))["harness_group"] == "Sidebar group"
-        assert json.loads((meta / f"{S1}.user.json").read_text(encoding="utf-8"))["group"] == "Mine"
         g = groups(srv["base"])[S1]
         assert g == {"group": "Mine", "source": "you", "auto": {"group": "Sidebar group", "source": "sidebar"}}
 
@@ -344,7 +389,7 @@ def test_user_override_beats_the_harness_after_a_recopy(srv, vault, tmp_path, mo
 def test_override_is_saved_under_the_sessions_harness(srv, vault):
     srv["events"] = [ev(S1, r"C:\work\demo", harness="other-harness")]
     assert post(srv["base"], {"id": S1, "group": "Mine"})[0] == 200
-    assert (vault / "store" / "meta" / "sessions" / "other-harness" / f"{S1}.user.json").exists()
+    assert (home() / "harness" / "other-harness" / "groups.json").exists()
     assert groups(srv["base"])[S1]["group"] == "Mine"
 
 def old_row(sid, cwd, harness="claude-code"):
@@ -352,7 +397,7 @@ def old_row(sid, cwd, harness="claude-code"):
 
 
 def test_old_sessions_get_a_group_and_register_nothing(srv, vault):
-    f = write_projects(vault, {"demo": proj("Demo Project", r"C:\work\demo")})
+    f = write_projects(home(), {"demo": proj("Demo Project", r"C:\work\demo")})
     srv["events"] = [ev(S1, r"C:\work\demo")]
     srv["old"] = {S2: old_row(S2, r"C:\work\brand-new"), S3: old_row(S3, r"C:\x\DEMO_PROJECT")}
     before = f.read_bytes()
@@ -373,7 +418,7 @@ def test_an_old_sessions_group_is_saved_under_its_own_harness(srv, vault):
     srv["old"] = {S2: old_row(S2, r"C:\work\demo", harness="other-agent")}
     code, d = post(srv["base"], {"id": S2, "group": "Research"})
     assert code == 200 and d["group"] == "Research" and d["source"] == "you"
-    assert Path(server.user_path(vault, "other-agent", S2)).exists()
+    assert (home() / "harness" / "other-agent" / "groups.json").exists()
 
 
 def test_old_sessions_are_grouped_once_while_nothing_changes(srv, monkeypatch):
@@ -390,13 +435,13 @@ def test_old_sessions_are_grouped_once_while_nothing_changes(srv, monkeypatch):
 
 # ---------- isaya.py vault projects ----------
 def test_cli_list_merge_rename(vault, capsys):
-    write_projects(vault, {"a": proj("Alpha", r"C:\work\a", commit="abc1234"), "b": proj("Beta", r"C:\old\a", commit="abc1234")})
+    write_projects(home(), {"a": proj("Alpha", r"C:\work\a", commit="abc1234"), "b": proj("Beta", r"C:\old\a", commit="abc1234")})
     assert isaya.main(["vault", "projects"]) == 0
     out = capsys.readouterr().out
     assert "a  Alpha" in out and r"C:\old\a" in out and "a, b" in out
     assert isaya.main(["vault", "projects", "--rename", "a", "Alpha 2"]) == 0
     assert isaya.main(["vault", "projects", "--merge", "a", "b"]) == 0
-    data = json.loads((vault / "store" / "meta" / "projects.json").read_text(encoding="utf-8"))["projects"]
+    data = json.loads((home() / "projects.json").read_text(encoding="utf-8"))["projects"]
     assert data == {"a": proj("Alpha 2", r"C:\work\a", r"C:\old\a", commit="abc1234")}
     capsys.readouterr()
     assert isaya.main(["vault", "projects", "--merge", "a", "zzz"]) == 1  # unknown id: stopped, nothing written
@@ -404,11 +449,11 @@ def test_cli_list_merge_rename(vault, capsys):
 
 
 def test_cli_add_path(vault, capsys):
-    write_projects(vault, {"a": proj("Alpha", r"C:\work\a"), "b": proj("Beta", r"C:\work\b")})
+    write_projects(home(), {"a": proj("Alpha", r"C:\work\a"), "b": proj("Beta", r"C:\work\b")})
     assert isaya.main(["vault", "projects", "--add-path", "a", r"C:\moved\a"]) == 0
     assert isaya.main(["vault", "projects", "--add-path", "a", r"C:\work\b"]) == 1  # Beta's folder: merge instead
     assert "merge instead" in capsys.readouterr().out
-    data = json.loads((vault / "store" / "meta" / "projects.json").read_text(encoding="utf-8"))["projects"]
+    data = json.loads((home() / "projects.json").read_text(encoding="utf-8"))["projects"]
     assert data["a"]["paths"] == [r"C:\work\a", r"C:\moved\a"] and data["b"]["paths"] == [r"C:\work\b"]
 
 
@@ -418,20 +463,20 @@ def write_meta(vault, sid, cwd, harness="claude-code"):
     (d / f"{sid}.harness.json").write_text(json.dumps({"cwd": cwd}), encoding="utf-8")
 
 
-def read_projects(vault):
-    return json.loads((vault / "store" / "meta" / "projects.json").read_text(encoding="utf-8"))["projects"]
+def read_projects():
+    return json.loads((home() / "projects.json").read_text(encoding="utf-8"))["projects"]
 
 
 def test_cli_remove_path(vault, capsys):
-    write_projects(vault, {"a": proj("Alpha", r"C:\work\a", r"C:\old\a"), "b": proj("Beta", r"C:\work\b")})
+    write_projects(home(), {"a": proj("Alpha", r"C:\work\a", r"C:\old\a"), "b": proj("Beta", r"C:\work\b")})
     assert isaya.main(["vault", "projects", "--remove-path", "a", "c:\\OLD\\a\\"]) == 0  # any case, trailing separator
     assert r"Removed C:\old\a from a." in capsys.readouterr().out
-    assert read_projects(vault)["a"]["paths"] == [r"C:\work\a"]
+    assert read_projects()["a"]["paths"] == [r"C:\work\a"]
 
 
 def test_cli_remove_path_refusals(vault, capsys):
-    write_projects(vault, {"a": proj("Alpha", r"C:\work\a", r"C:\old\a"), "b": proj("Beta", r"C:\work\b")})
-    before = read_projects(vault)
+    write_projects(home(), {"a": proj("Alpha", r"C:\work\a", r"C:\old\a"), "b": proj("Beta", r"C:\work\b")})
+    before = read_projects()
     assert isaya.main(["vault", "projects", "--remove-path", "b", r"C:\work\b"]) == 1
     assert "last folder" in capsys.readouterr().out
     assert isaya.main(["vault", "projects", "--remove-path", "a", r"C:\work\b"]) == 1
@@ -439,19 +484,19 @@ def test_cli_remove_path_refusals(vault, capsys):
     assert isaya.main(["vault", "projects", "--remove-path", "zzz", r"C:\work\a"]) == 1
     assert "unknown project id" in capsys.readouterr().out
     assert isaya.main(["vault", "projects", "--remove-path", "a", r"C:\nowhere"]) == 1
-    assert read_projects(vault) == before
+    assert read_projects() == before
 
 
 def test_cli_remove_path_with_stored_sessions_needs_yes(vault, capsys):
-    write_projects(vault, {"a": proj("Alpha", r"C:\work\a", r"C:\old\a")})
+    write_projects(home(), {"a": proj("Alpha", r"C:\work\a", r"C:\old\a")})
     write_meta(vault, S1, r"C:\old\a")
     write_meta(vault, S2, r"C:\Old\A\.claude\worktrees\x", harness="other-agent")  # inside, any harness
     write_meta(vault, S3, r"C:\old\ab")  # a sibling with a longer name is not inside
     assert isaya.main(["vault", "projects", "--remove-path", "a", r"C:\old\a"]) == 1
     assert "2 sessions ran inside" in capsys.readouterr().out
-    assert read_projects(vault)["a"]["paths"] == [r"C:\work\a", r"C:\old\a"]
+    assert read_projects()["a"]["paths"] == [r"C:\work\a", r"C:\old\a"]
     assert isaya.main(["vault", "projects", "--remove-path", "a", r"C:\old\a", "--yes"]) == 0
-    assert read_projects(vault)["a"]["paths"] == [r"C:\work\a"]
+    assert read_projects()["a"]["paths"] == [r"C:\work\a"]
 
 
 @pytest.fixture
@@ -470,32 +515,34 @@ def event_log(tmp_path, monkeypatch):
 
 
 def test_cli_remove_path_counts_sessions_only_the_event_log_knows(vault, event_log, capsys):
-    write_projects(vault, {"a": proj("Alpha", r"C:\work\a", r"C:\old\a")})
+    write_projects(home(), {"a": proj("Alpha", r"C:\work\a", r"C:\old\a")})
     event_log.write_text(json.dumps(ev(S1, r"C:\old\a\sub")) + "\n", encoding="utf-8")  # no harness.json for S1
     assert isaya.main(["vault", "projects", "--remove-path", "a", r"C:\old\a"]) == 1
     assert "1 session ran inside" in capsys.readouterr().out
-    assert read_projects(vault)["a"]["paths"] == [r"C:\work\a", r"C:\old\a"]
+    assert read_projects()["a"]["paths"] == [r"C:\work\a", r"C:\old\a"]
 
 
 def test_cli_remove_path_the_event_logs_cwd_wins(vault, event_log):
-    write_projects(vault, {"a": proj("Alpha", r"C:\work\a", r"C:\old\a")})
+    write_projects(home(), {"a": proj("Alpha", r"C:\work\a", r"C:\old\a")})
     write_meta(vault, S1, r"C:\old\a")  # harness.json still names the old folder ...
     event_log.write_text(json.dumps(ev(S1, r"C:\work\a")) + "\n", encoding="utf-8")  # ... but the log moved it on
     assert isaya.main(["vault", "projects", "--remove-path", "a", r"C:\old\a"]) == 0
-    assert read_projects(vault)["a"]["paths"] == [r"C:\work\a"]
+    assert read_projects()["a"]["paths"] == [r"C:\work\a"]
 
 
 def test_cli_list_marks_missing_folders(vault, tmp_path, capsys):
     here = tmp_path / "here"
     here.mkdir()
-    write_projects(vault, {"a": proj("Alpha", str(here), r"C:\gone\a")})
+    write_projects(home(), {"a": proj("Alpha", str(here), r"C:\gone\a")})
     assert isaya.main(["vault", "projects"]) == 0
     lines = capsys.readouterr().out.splitlines()
     assert f"    {here}" in lines and r"    C:\gone\a  (missing)" in lines
 
 
-def test_cli_with_the_vault_off(monkeypatch, capsys):
+def test_cli_without_a_data_folder(monkeypatch, capsys):
     monkeypatch.delenv("ISAYA_VAULT", raising=False)
     monkeypatch.setattr(isaya.paths, "DATA", ROOT / "no-such-data")
+    assert isaya.main(["vault", "projects"]) == 0  # no vault needed
+    monkeypatch.setattr(places, "data_folder", lambda: (_ for _ in ()).throw(places.PlacesError("not set: run setup")))
     assert isaya.main(["vault", "projects"]) == 1
-    assert capsys.readouterr().out.startswith("Vault off: ")
+    assert "not set: run setup" in capsys.readouterr().out

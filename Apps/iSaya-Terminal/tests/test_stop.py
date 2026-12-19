@@ -19,7 +19,7 @@ sys.path.insert(0, str(ROOT))
 import isaya  # noqa: E402
 import launch  # noqa: E402
 import server  # noqa: E402
-from isaya_core import launchkit, lifetime  # noqa: E402
+from isaya_core import launchkit, lifetime, places  # noqa: E402
 
 
 @pytest.fixture
@@ -197,7 +197,9 @@ def test_the_session_copy_registers_a_new_project(tmp_path, monkeypatch):
     asked = []
     monkeypatch.setattr(server, "session_groups", lambda: asked.append(1))
     assert isaya.register_project(vault, "claude-code", "s1") is True and asked == [1]
-    (vault / "store" / "meta" / "projects.json").write_text(json.dumps(
+    data = places.data_folder()
+    data.mkdir(parents=True, exist_ok=True)
+    (data / "projects.json").write_text(json.dumps(
         {"version": 1, "projects": {"x": {"name": "x", "paths": [str(project)], "git_root_commit": None}}}), encoding="utf-8")
     assert isaya.register_project(vault, "claude-code", "s1") is False and asked == [1]  # known: the log is not read
     assert isaya.register_project(vault, "claude-code", "nobody") is False

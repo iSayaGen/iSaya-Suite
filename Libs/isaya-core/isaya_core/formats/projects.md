@@ -1,14 +1,15 @@
 # projects.json, format 1
 
-The vault's project registry: which folders belong to which project.
+The person's projects: which folders belong to which project.
 
-- **File:** `<vault>\store\meta\projects.json` (UTF-8; a BOM is accepted when reading).
+- **File:** `<data folder>\projects.json` (before API 1.10: `<vault>\store\meta\projects.json`; the Terminal takes that one over once and leaves
+  it there) (UTF-8; a BOM is accepted when reading).
 - **Format number:** `"version": 1`.
 - **Who writes:** iSaya Terminal only (it registers a new project folder the first time a session runs there, and applies
   the person's own merge, rename and add-path commands). Every write is whole: temp file, then replace, the previous
-  version kept as `projects.json.bak`, under the vault's `store\meta\projects.lock`.
+  version kept as `projects.json.bak`, under `projects.lock` beside it.
 - **Who reads:** iSaya Terminal (session groups, project list) and iSaya-md (Projects). The core's reader is
-  `isaya_core.vault.read_projects()`.
+  `isaya_core.projects.read()`.
 
 ## Fields
 

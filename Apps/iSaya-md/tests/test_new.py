@@ -18,6 +18,7 @@ class Ctx:
         (world.base / "terminal-data").mkdir()  # the Terminal's data folder: no old later.json in it
         monkeypatch.setenv("ISAYA_DATA", str(self.later.parent))
         monkeypatch.setenv("ISAYA_HOME", str(world.base / "terminal-data"))
+        world.write_registry()  # into the data folder set above
         from isaya_core import notes
         self.notes = notes
         world.configure(cross_project_workspace="shared-ws")

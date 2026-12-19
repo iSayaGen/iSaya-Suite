@@ -150,7 +150,7 @@ def test_status_names_what_is_there(setup):
     world, client = setup
     code, out = client.get_json("/api/status")
     assert code == 200 and out["version"] and out["terminal"]["found"] is True
-    assert out["vault"]["state"] == "on" and out["files"] == 1
+    assert out["projects"]["state"] == "on" and out["files"] == 1
 
 
 def test_status_without_the_terminal(world, serve, monkeypatch):

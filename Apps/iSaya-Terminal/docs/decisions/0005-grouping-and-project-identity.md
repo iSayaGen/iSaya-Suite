@@ -1,6 +1,6 @@
 # 0005: Grouping order and project identity
 
-Status: accepted
+Status: accepted (where the two files lie: changed by 0023)
 Date: 2026-10-29
 
 ## Context

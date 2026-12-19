@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from isaya_terminal import paths  # noqa: E402
 from isaya_terminal import projects_registry as pr  # noqa: E402
-from isaya_core import places, vault  # noqa: E402
+from isaya_core import places, projects, vault  # noqa: E402
 
 STOP = {"hook_event_name": "Stop", "session_id": "11111111-aaaa-4bbb-8ccc-000000000001", "cwd": r"C:\work\demo",
         "last_assistant_message": "done"}
@@ -35,7 +35,7 @@ def test_the_registry_writes_what_the_core_reads_back(tmp_path):
     reg = pr.Registry(tmp_path)
     assert reg.resolve(r"C:\work\demo") == "demo" and reg.resolve(r"C:\work\other") == "other"
     reg.rename("demo", "Demo Project")
-    data, why = vault.read_projects(tmp_path)
+    data, why = projects.read(tmp_path)
     assert why == "" and data == reg.data() and data["projects"]["demo"]["name"] == "Demo Project"
 
 

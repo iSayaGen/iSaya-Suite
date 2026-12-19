@@ -260,11 +260,12 @@ def test_an_image_through_a_junction_leaving_a_root_is_refused(world):
     assert asset_refused(world.app(), str(world.alpha / "escape" / "a.png"))
 
 
-def test_no_project_images_without_the_terminal_but_lab_images_still_work(world, monkeypatch):
+def test_no_project_images_without_projects_but_lab_images_still_work(world, monkeypatch):
+    world.registry.unlink()
     project_image = write(world.alpha / "a.png", PNG)
     lab_image = write(world.workbench / "a.png", PNG)
     world.configure(terminal=str(world.base / "nothing"))
     monkeypatch.delenv("ISAYA_TERMINAL")
     app = world.app()
-    assert asset_refused(app, str(project_image))  # projects come from the Terminal
+    assert asset_refused(app, str(project_image))  # nothing lists its folder
     assert assets(app, str(lab_image)).name == "a.png"  # Workbench and Library are md's own folders
