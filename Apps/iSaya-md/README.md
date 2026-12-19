@@ -17,7 +17,7 @@ comments to them and hand them to an AI coding session. It runs on `127.0.0.1` o
 
 ## Features
 
-- **Tree:** your Markdown files in four views, with your code (the Code folder, repo by repo) and your workspaces apart, and Ctrl K to open one by name.
+- **Tree:** your Markdown files in four views, with your code (the Code folder, repo by repo) and your workspaces apart, and Ctrl K to open one by name. iSaya Terminal's cheat sheet is in it too.
 - **Page:** the file read as a page. **Edit** switches to the editor; nothing is written until you press **Done** or **Save**. Task boxes can be ticked right on the page.
 - **Map:** your files as a sphere, with the open file's outline and comments.
 - **Pick up:** where you left off, with recent changes, open comments and a backlog.

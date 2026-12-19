@@ -54,6 +54,19 @@ def test_it_opens_a_window_when_none_is_open(kit, chrome):
     assert kit.log == [("ready", 8765, launch.code()), ("tag", "iSayaGen.iSayaTerminal", 77)]
 
 
+def test_the_window_opens_where_it_was_closed(kit, chrome, tmp_path, monkeypatch):
+    from isaya_core import windowplace
+    monkeypatch.setattr(paths, "DATA", tmp_path)
+    monkeypatch.setattr(launchkit, "work_area", lambda: (0, 0, 1500, 800))
+    windowplace.save(tmp_path, {"x": -100, "y": -1253, "w": 1537, "h": 817, "screen": {"w": 2560, "h": 1440}})
+    second = (2560, 1440, (-625, -1440, 1935, 0))
+    for screens, place, size in (([second], "-100,-1253", "1537,817"), ([(1536, 864, (0, 0, 1536, 864))], "0,0", "1500,800")):  # there, then unplugged
+        monkeypatch.setattr(windowplace, "screens", lambda s=screens: s)
+        spawn = Spawn()
+        launch.launch(spawn=spawn)
+        assert f"--window-position={place}" in spawn.calls[0] and f"--window-size={size}" in spawn.calls[0]
+
+
 def test_a_second_click_brings_the_open_window_to_the_front(kit, chrome):
     kit.open, spawn = [5], Spawn()
     launch.launch(spawn=spawn)

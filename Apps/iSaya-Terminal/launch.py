@@ -40,13 +40,17 @@ def code():
 
 
 def open_window(chrome, port, k, spawn=subprocess.Popen, own=True):
-    """One window over the whole work area, with its own taskbar button and icon (ecosystem decision 0014)."""
-    from isaya_core import launchkit, windowid
+    """One window where it was closed last (isaya_core.windowplace) while that screen is connected, else over the whole main screen,
+    with its own taskbar button and icon (ecosystem decision 0014)."""
+    from isaya_core import launchkit, windowid, windowplace
     profile = k.profile_folder()
     chromeprofile.prune(profile)  # the window is closed right now, so the profile is free to tidy
-    x, y, w, h = launchkit.work_area() or (0, 0, 1600, 900)
+    where = windowplace.flags(windowplace.load(paths.DATA), windowplace.screens())
+    if not where:
+        x, y, w, h = launchkit.work_area() or (0, 0, 1600, 900)
+        where = [f"--window-position={x},{y}", f"--window-size={w},{h}"]
     window = spawn([str(chrome), f"--app=http://127.0.0.1:{port}/", f"--user-data-dir={profile}",
-                    f"--window-position={x},{y}", f"--window-size={w},{h}", *chromeprofile.FLAGS], **launchkit.QUIET)
+                    *where, *chromeprofile.FLAGS], **launchkit.QUIET)
     windowid.start(k.window_id(None if own else port), getattr(window, "pid", None))
 
 

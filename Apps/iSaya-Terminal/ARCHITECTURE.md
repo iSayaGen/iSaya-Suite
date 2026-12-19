@@ -1,4 +1,4 @@
-﻿# Architecture
+# Architecture
 
 iSaya Terminal is a local dashboard for AI coding agents. It does not run an agent itself: a **harness**
 (Claude Code today) does the work, and iSaya shows what happens, live. It also keeps your session history in a **vault**.
@@ -127,6 +127,24 @@ Each provider declares `capabilities`; `/vault` sends them to the page, which hi
 | `groups` | `groups()` | the harness's own sidebar groups, read-only |
 | `vault` | `sweep_vault(vault, only_session=None)`, `parse_transcript(path)` | copier and search (see "The vault") |
 
+**A mod's commands** (`isaya_terminal/cheatsheet.py`, decision 0022, format in `docs/cheatsheet.md`): the Mods panel shows the person's cheat
+sheet, `<data>\harness\<harness>\cheatsheet.md`. `cheat_loop` in the server calls `Keeper.tick()` every 5 s:
+
+0. `_left`: an uninstalled mod goes out of the sheet. It counts as uninstalled when this device had it (`CACHE\cheatsheet\seen.json`; the data
+   folder can be shared by devices) and `provider.installed()` (None when the list cannot be read: nothing happens) has not had it for 60 s.
+   What iSaya wrote goes by itself; a mod with any text of the person's own is in `state()["gone"]`, and the panel asks (`drop`: remove or keep).
+1. `_collect`: drafts that came back are checked (`clean`: plain text, only commands `provider.knows`) and saved.
+2. `_offer`: after the person's yes (`settings\iSaya-Terminal.json` in the data folder), up to 4 missing mods are prepared and
+   `CACHE\cheatsheet\note.json` is left. `hook.cheat_note` renames it to `taken.json` (so one session gets it, and only one that starts now: skills are read at the start) and prints it as
+   `additionalContext`. No answer within 20 minutes counts as a try; after 2 the button is the only way (`tries.json`).
+
+A section the person changed (its hash no longer fits the marker) is never written. `_put` adds "Uninstall: …" (`provider.uninstall`) below the table, and the mod's
+"When to use:" line goes under "## When to use what" (`tips`; which lines are iSaya's stands in one marker below that heading).
+The harness's part is `adapters/claude_code/cheatskill.py`:
+the mods' texts go into the installed `/isaya-cheatsheet` skill, below `install.MATERIAL`, so its helper needs no tool and asks no
+permission; the helper is the installed agent `agents/isaya-cheatsheet.md`, which has no tool to run, open or fetch anything. `safe()` takes out every sign Claude Code acts on in a skill. `POST /cheatsheet`: `{auto}`, `{action: "write" | "open"}`, `{action: "remove" | "keep", id}` (an uninstalled mod) (open: in the page's
+own viewer, through `list_file`; from there "Open in iSaya md" to change it: iSaya md lists the cheat sheets as a place of their own).
+
 ## Setup: the installer
 
 `python isaya.py install` registers `hook.py` (every event) in Claude Code's `settings.json`. An older version also registered
@@ -140,8 +158,9 @@ Backups: `settings.json.isaya-install-bak` once (the settings from before iSaya,
 `settings.json.isaya-install-bak-last` on every write. `install.write` is the only writer of `settings.json`: the mod switches
 (`provider.apply_mods`) use it too, so both get the same backups, change-time check (right before the replace) and retries.
 Skills are written through a temp file and a replace.
-It also copies iSaya's skills (`adapters/claude_code/skills/`: today only `/note`, templates with `{{ISAYA_APP}}`) into
+It also copies iSaya's skills (`adapters/claude_code/skills/`: `/note` and `/isaya-cheatsheet`, templates with `{{ISAYA_APP}}`) into
 `~/.claude/skills`; installed copies carry an "installed by iSaya Terminal" marker, so a user's own skill of the same name is never touched.
+The same for `adapters/claude_code/agents/` and `~/.claude/agents`.
 
 **The hooks' Python** (`hook_python()`): iSaya needs only the standard library, so it has no venv of its own, and the
 hooks must never run in a venv that belongs to another program (whichever `python` happened to be first on PATH).
@@ -181,7 +200,7 @@ core's), then brings the open window to the front or opens one. Claude Code star
 
 **The end** (`LIFE`, isaya-core's `lifetime`; only with `--stop-with-window`, which the launcher passes; `python server.py [port]` by
 hand keeps running). Each page has an id (`PAGE` in `5-ui.js`), sent with every `/events` poll, and says goodbye on `pagehide`
-(`POST /api/bye`). 5 s after the last goodbye with no page heard or loading, the server stops; without a goodbye (a crashed
+(`POST /api/bye`, with the window's place: kept in `window.json` in the data folder, `isaya_core.windowplace`, so `launch.py` opens the next window there while that screen is connected). 5 s after the last goodbye with no page heard or loading, the server stops; without a goodbye (a crashed
 browser) only after 30 minutes of silence and when Windows shows no window. Sleep does not count. `LIFE.work()` wraps what must not
 be cut off: every other POST, a vault round, applying mod switches, the /watch tidy-up. `POST /api/hold` (a window is coming) and
 `POST /api/quit` (finish the work, then stop) are the launcher's; all three need the page token.
@@ -302,7 +321,7 @@ again, a grown one only from where it stopped. A vault copy whose live file alre
 on the Forget list are left out; an unreadable `tombstones.json` keeps the vault out. Sessions and skills are added up
 when asked, so the day range and the build-skill list need no re-reading (a change to a reading rule needs a new `CACHE_VERSION`); the first full read runs in the background at
 server start (`ready: false` meanwhile). The server adds the project rows (`usage_board()` in `server.py`:
-`grouping.compute(..., register=False)`; no project = "Scratch"). Build skills: `"usage_build_skills"` in
+`grouping.compute(..., register=False)`; no project = "Scratch"). Build skills: the provider's `build_skills` (isaya-appbuilder) plus `"usage_build_skills"` in
 `DATA\local.json`. The cache badges (`usage_cache()`) read only the live main transcripts.
 Decision record: `docs/decisions/0012-token-counting.md`.
 
@@ -362,7 +381,7 @@ Decision record: `docs/decisions/0012-token-counting.md`.
   list: one row per database (name, project, time) whose row or iSaya-db button calls `openApp("isaya-db", pid)`, with the `pid` the server listed.
   The "DB" type chip leaves just the Databases tile; the meta line adds "· n db"; the search box matches database names. Their
   sidecars (`-wal`, `-shm`, `-journal`) are never listed.
-- Harness data (transcripts, sessions, memory) is never written. Harness config changes only through `isaya.py install` / `uninstall`.
+- Harness data (transcripts, sessions, memory) is never written. Harness config changes only through `isaya.py install` / `uninstall`; one exception: the app's own `/isaya-cheatsheet` skill, after the person's yes (decision 0022).
 - Mod switches are queued and written only while no session is mid-turn (atomic replace + backup, by the provider).
 - The vault is refused inside the app folder, a git working tree or OneDrive, so history cannot leak into git or a cloud folder.
 - `POST /apps/open` (token, Host and Origin rules as above) starts another iSaya app's `run.py`: `sys.executable` with a list of
@@ -461,7 +480,7 @@ there and in the data formats it describes. What stays here, read by others as d
   (`/core/isaya-blocks.js`), draws each block with `mdToHtml` inside `<div class="mdb" data-block="N">` (comment and reference blocks
   show nothing), places the comments with the core's comment logic (the same blocks as in iSaya-md), and draws iSaya-md's marks
   (`📍n` in the left margin, its state colours), its card on click and a list of detached comments above the text. Without the core's
-  bundle the whole file is drawn as before and the comments are listed unplaced. Answering, changing or ticking happens in iSaya-md.
+  bundle the whole file is drawn as before and the comments are listed unplaced. Answering, changing or ticking happens in iSaya-md: "Open in iSaya md" is in the tool line of every `.md` preview.
 - **`notes.py`: preview pins.** `pins.json` stays in this app's `DATA`, under an OS lock on `pins.lock`, written whole through
   `isaya_core.store`, keyed by `isaya_core.ids.path_key`. A save that fails raises `StoreError`; the server answers 503 with its text.
 

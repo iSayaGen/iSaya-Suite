@@ -15,12 +15,13 @@ from pathlib import Path
 from . import access, classify, links, markdown
 from .ignored import Ignored, repo_top
 from isaya_core.ids import file_id, path_key as key
-from isaya_core.places import is_inside
+from isaya_core.places import PlacesError, data_folder, is_inside
 from .terminal import Vault
 
 REWALK_SECONDS = 3.0
 MISS_SECONDS = 1.0  # a path that is not listed may force a walk this often, so polling a deleted file stays cheap
 EXTS = {".md"}
+SHEETS = "Cheat sheets"  # the place name of the files iSaya Terminal keeps in the shared data folder
 CODE_DEPTH = 3  # folder levels below the Code folder looked at for a repo (Code\<suite>\<repo> is level 2)
 
 
@@ -42,6 +43,15 @@ def code_roots(code_root, skip_dirs):
             return [d]
         return [] if depth >= CODE_DEPTH else [r for k in kids(d) for r in repos(k, depth + 1)]
     return [r for child in kids(Path(code_root)) for r in (repos(child, 1) or [child])]
+
+
+def cheat_sheets():
+    """The folder with iSaya Terminal's cheat sheets (one per agent), in the shared data folder, or None while there is none."""
+    try:
+        folder = data_folder() / "harness"
+        return folder if folder.is_dir() else None
+    except (PlacesError, OSError):
+        return None
 
 
 @dataclass(frozen=True)
@@ -133,6 +143,11 @@ class Index:
             names.setdefault(name, []).append(root)
         sources = [{"source": "project", "name": n, "roots": r} for n, r in names.items()]
         walked = list(roots)
+        sheets = cheat_sheets()
+        if sheets is not None and walk.walkable(sheets, hist, folders):
+            rows += [{**r, "source": "project"} for r in walk.list_files({str(sheets): SHEETS}, hist, folders, exts=EXTS)]
+            sources.append({"source": "project", "name": SHEETS, "roots": [str(sheets)]})
+            walked.append(str(sheets))
         for kind, folder in (("workbench", self.settings.workbench), ("library", self.settings.library)):
             if folder is None:
                 continue

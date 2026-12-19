@@ -30,6 +30,8 @@ around an animated 3D design. It is not tied to one agent: an adapter for Claude
 - **Live feed, timeline and daily summary** of prompts, edits, commands and errors.
 - **Later inbox and board:** park ideas mid-task, see every session by state.
 - **Skills, mods and token usage:** what is installed, which sessions cost the most, whether a prompt cache is still warm.
+- **A cheat sheet that writes itself:** every command of your mods, each variation with a short explanation. One yes, and new mods are
+  added by a small helper in the next session you start. Your own changes always stay.
 - **Session vault** (optional): keeps a copy of every session, searchable and backed up.
 - **Your name on it:** "Nova Terminal" instead of "iSaya Terminal", in every iSaya app. Click the name at the top to change it.
 - **Designs:** particle spheres, 3D space and Matrix-style letter worlds that grow with your work and can move with your music.
@@ -68,7 +70,7 @@ python isaya.py install
 python launch.py
 ```
 
-`install` adds iSaya's hooks and the `/note` skill to Claude Code, makes the data folders and asks whether to turn the
+`install` adds iSaya's hooks and two skills (`/note`, `/isaya-cheatsheet`) to Claude Code, makes the data folders and asks whether to turn the
 vault on. It changes nothing else. To see the changes first, run `python isaya.py install --dry-run`.
 
 If `python` is a virtual environment, the hooks use its base Python instead, and `install` says which one.
@@ -125,15 +127,16 @@ Your data is never stored in the app folder.
 | `%APPDATA%\iSaya` | event log, preview pins, previews inbox, your settings (`local.json`) | by `install` |
 | `%LOCALAPPDATA%\iSaya` | caches: the window's browser profile, thumbnails | by `install` |
 | the vault, for example `%USERPROFILE%\iSaya\Vaults\iSaya-Vault` (in your private folder) | a copy of every session | only if you turn it on |
-| `Data` in your private folder, for example `%USERPROFILE%\iSaya\Data` | Later notes and your name for the apps, shared with other iSaya apps | by the setup ([iSaya Core](../../Libs/isaya-core/README.md)) |
-| in `%USERPROFILE%\.claude` | hooks in `settings.json`, the `/note` skill, two backups of `settings.json` (`*.isaya-install-bak`, `*.isaya-install-bak-last`) | by `install` |
+| `Data` in your private folder, for example `%USERPROFILE%\iSaya\Data` | Later notes, your name for the apps, your mods' cheat sheet and your settings, shared with other iSaya apps | by the setup ([iSaya Core](../../Libs/isaya-core/README.md)) |
+| in `%USERPROFILE%\.claude` | hooks in `settings.json`, the skills `/note` and `/isaya-cheatsheet`, the helper agent `isaya-cheatsheet`, two backups of `settings.json` (`*.isaya-install-bak`, `*.isaya-install-bak-last`) | by `install` |
 | `.venv` in the app folder | the music visualizer's packages | only if you set it up |
 
-Outside its own hooks and skill, iSaya only reads Claude Code's folder; the one exception is the mod switches you flip in its Mods panel.
+Outside its own hooks and skills, iSaya only reads Claude Code's folder, with three exceptions: its `/isaya-cheatsheet` skill, which holds the texts of new mods until their commands are listed (only after your yes), the mod switches you flip in its Mods
+panel, and `watch-library`, where it keeps the frames and captions of videos the `/watch` mod downloaded (the videos go after 3 days).
 
 **To remove everything:**
 
-1. `python isaya.py uninstall` (removes the hooks and the skill), and the shortcuts as the [install guide](../../INSTALL.md#remove) says.
+1. `python isaya.py uninstall` (removes the hooks, the skills and the helper agent), and the shortcuts as the [install guide](../../INSTALL.md#remove) says.
 2. Delete `%APPDATA%\iSaya`, `%LOCALAPPDATA%\iSaya` and your vault folder (and its backup, if you made one).
 3. Delete the two `settings.json` backups in `.claude` if you no longer want them.
 4. Delete `Data` and the code folder only if you use no other iSaya app.

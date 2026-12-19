@@ -17,7 +17,7 @@ Local dashboard for AI coding agents. Stack: Python 3.11 standard library only (
 
 ## Rules an agent would get wrong
 - New modules go into `isaya_terminal/` and are imported through the package (`from isaya_terminal import paths`), never by their bare name. The app folder keeps only the scripts (decision 0021).
-- Harness data (transcripts, sessions, memory) is never written. Harness config changes only through `python isaya.py install` (and `uninstall`).
+- Harness data (transcripts, sessions, memory) is never written. Harness config changes only through `python isaya.py install` (and `uninstall`); one exception: the app's own `/isaya-cheatsheet` skill, after the person's yes (decision 0022).
 - The vault (history store) is never inside this repo or in git.
 - User data lives outside the repo (`isaya_terminal/paths.py` decides where); never commit it.
 - Only finished features go into this public repo. No personal names, paths or ids in code, docs or fixtures.

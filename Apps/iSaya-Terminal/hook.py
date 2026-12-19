@@ -6,6 +6,7 @@ Without a usable isaya-core (paths.CORE is None) it exits 0 at once and writes n
 to_event() is pure (payload in, event out), so tests can feed it Claude payloads without Claude.
 """
 import json
+import os
 import re
 import subprocess
 import sys
@@ -61,6 +62,8 @@ def describe_tool(name, inp, resp):
         if items:
             return "plan", "Plan updated", {"plan": [{"t": i.get("content"), "s": i.get("status")} for i in items]}
         return "plan", "Plan step advanced", {"advance": True, "done": inp.get("done"), "start": inp.get("start")}
+    if name == "TodoWrite":  # Claude Code in a plain terminal: the whole list each time
+        return "plan", "Plan updated", {"plan": [{"t": str(i.get("content") or ""), "s": i.get("status")} for i in inp.get("todos") or [] if isinstance(i, dict)]}
     if name.endswith("wrap_up"):
         return "done", short(inp.get("recap"), 300), {"recap": inp.get("recap", "")}
     if name.startswith("mcp__Claude_Browser__") or name.startswith("mcp__claude-in-chrome__"):
@@ -108,6 +111,7 @@ MD_LINK = re.compile(r"\[([^\]]+)\]\([^)]*\)")
 MD_LEAD = re.compile(r"^\s*(?:#{1,6}|>|[-*+]|\d+[.)])\s+")
 MD_RULE = re.compile(r"\s*\|?[\s:|-]+\|?\s*")  # a table's |---|---| line
 RECAP_MAX = 400
+PERSON = {"cli", "claude-desktop"}  # how Claude Code was opened, when a person sits in front of it
 
 
 def recap_of(text, n=RECAP_MAX):
@@ -165,9 +169,26 @@ def finished_turn(data, stop):
         return None
 
 
+def with_tasks(data, rec):
+    """A TaskCreate / TaskUpdate call (Claude Code in a plain terminal keeps its plan that way, one step per call) as a plan event with
+    the whole list. Any problem leaves the event as it was."""
+    if data.get("hook_event_name") != "PostToolUse" or data.get("tool_name") not in ("TaskCreate", "TaskUpdate") or data.get("agent_id"):
+        return rec
+    try:
+        path = transcript_of(data)
+        if path is None:
+            return rec
+        sys.path.insert(0, str(paths.APP / "adapters" / "claude_code"))
+        import turn_end
+        plan = turn_end.task_plan(path, data)
+        return {**rec, "kind": "plan", "summary": "Plan updated", "plan": plan} if plan else rec
+    except Exception:
+        return rec
+
+
 def to_events(data):
     """One hook payload -> the events to write: a Stop that finishes the plan gives `done`, then `stop`."""
-    rec = to_event(data)
+    rec = with_tasks(data, to_event(data))
     if data.get("hook_event_name") == "Stop":
         done = finished_turn(data, rec)
         if done:
@@ -191,6 +212,26 @@ def spawn_vault_copy(data):
         pass
 
 
+def cheat_note(data):
+    """The cheat sheet note for this session, or "" (decision 0022): when the Terminal left one (CACHE\\cheatsheet\\note.json, only after
+    the person switched that on), the next session that starts takes it: a session reads its skills when it starts, so one that runs
+    already has the skill without the mods' texts. Never a session a script runs (claude -p).
+    Renaming the file is the claim, so only one session gets it. Never raises."""
+    try:
+        if data.get("hook_event_name") != "SessionStart" or data.get("source") not in ("startup", "resume") or not paths.CACHE:
+            return ""
+        note = Path(paths.CACHE) / "cheatsheet" / "note.json"
+        if not note.is_file() or os.environ.get("CLAUDE_CODE_ENTRYPOINT") not in PERSON:
+            return ""
+        taken = note.with_name("taken.json")
+        os.replace(note, taken)
+        os.utime(taken)
+        text = json.loads(taken.read_text(encoding="utf-8")).get("text")
+        return text if isinstance(text, str) else ""
+    except Exception:
+        return ""
+
+
 def main():
     """Read one hook payload from stdin and log its events. Any failure is swallowed on purpose: a hook must never slow or break Claude."""
     try:
@@ -198,6 +239,9 @@ def main():
         for rec in to_events(data):
             events.append(rec)
         spawn_vault_copy(data)
+        note = cheat_note(data)
+        if note:  # the only thing this hook ever prints: Claude Code hands it to the session
+            print(json.dumps({"hookSpecificOutput": {"hookEventName": data["hook_event_name"], "additionalContext": note}}))
     except Exception:
         pass
 

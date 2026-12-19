@@ -22,6 +22,7 @@
 - `isaya_terminal/paths.py` — the only module that knows folders; takes the rules from isaya-core.
 - `isaya_terminal/events.py` — the event format v0 in code: check, append, archive (one locked path).
 - `isaya_terminal/providers.py` — which harness answers the questions events cannot; the provider contract.
+- `isaya_terminal/cheatsheet.py` — the mods' commands: the person's cheat sheet, checking drafts, and getting missing entries written (decision 0022).
 - `isaya_terminal/notes.py` — preview pins: comments on a preview, copied back as one feedback list.
 - `isaya_terminal/thumbs.py` — still thumbnails of HTML previews (headless Chrome), cached as PNG.
 - `isaya_terminal/chromeprofile.py` — finds Chrome; lean profiles for the windows and the thumbnail maker.
@@ -46,6 +47,7 @@
 - `static/md-comments.js` — iSaya-md's comments in a .md preview, read only (decision 0014); an ES module.
 - `adapters/claude_code/provider.py` — what the dashboard asks Claude Code: skills, mods, usage, session names.
 - `adapters/claude_code/install.py` — adds and removes iSaya's hooks in Claude's `settings.json`.
+- `adapters/claude_code/cheatskill.py` — the cheat sheet's Claude Code part: the mods' texts made harmless and put into the skill, the drafts read back.
 - `adapters/claude_code/sidebar.py` — the Claude desktop app's sidebar groups, read only.
 - `adapters/claude_code/usage.py` — token usage from live transcripts and the vault's copies (decision 0012).
 - `adapters/claude_code/transcript.py` — one raw transcript as turns, for vault search (whitelist).
@@ -53,9 +55,12 @@
 - `adapters/claude_code/vault_copy.py` — the copier: every transcript into the vault's `store\`.
 - `adapters/claude_code/watchlib.py` — the /watch library: keeps frames and captions, drops big videos.
 - `adapters/claude_code/skills/note/SKILL.md` — the `/note` skill that `install` copies to Claude; change it here, then reinstall.
+- `adapters/claude_code/agents/isaya-cheatsheet.md` — the helper agent that skill runs in: no tool to run, open or fetch anything; `install` copies it to Claude.
+- `adapters/claude_code/skills/isaya-cheatsheet/SKILL.md` — the skill a small helper runs to list a mod's commands; same rules as `/note`.
 - `adapters/replay/replay.py` — demo adapter: plays a recorded session into an event log.
 - `adapters/replay/demo.jsonl` — the recorded demo session.
 - `adapters/replay/demo-project/` — the demo's example project (`index.html`, `notes.md`).
+- `docs/cheatsheet.md` — the cheat sheet's format, and what a section is made from.
 - `docs/events.md` — the event format v0: the contract between adapters and core.
 - `docs/design-state.md` — design state v1: the contract other iSaya apps follow.
 - `docs/decisions/` — accepted decision records; changing one needs a superseding record.

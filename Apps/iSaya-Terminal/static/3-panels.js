@@ -250,9 +250,46 @@ async function loadThumb(img, tries = 0){
 const thumbIO = {observe: img => loadThumb(img), disconnect(){}};
 
 const modOpen = new Set(); // mods whose command list is unfolded in the expanded Mods drawer
-// commands come from ~/.claude/mods-cheatsheet.md (server) plus the mod's own skills; click one to copy it
-const modCmds = m => `<div class="mcmds">${(m.cmds || []).length ? m.cmds.map(c => `<div class="mc" data-copy="${esc(c.cmd.split(" / ")[0].split(" <")[0])}" title="Click to copy">
-  <code>${esc(c.cmd)}</code><span>${esc(c.desc)}</span></div>`).join("") : `<div class="mc"><span>No slash commands listed for this mod (add them to mods-cheatsheet.md).</span></div>`}</div>`;
+// commands come from the person's cheat sheet (server: cheatsheet.py) plus the mod's own skills; click one to copy it
+// the sheet keeps itself up to date after one yes (askCheats); without it, or when that did not work, a button writes what is missing
+const cheatN = n => `${n} mod${n > 1 ? "s" : ""}`;
+function cheatBar(){ const c = V.cheats; if (!c) return "";
+  if (c.problem) return `<div class="modwait">Cheat sheet: ${esc(c.problem)}</div>`;
+  const n = c.missing.length, names = esc(c.missing.join(", "));
+  const line = !n ? "" : c.waiting ? `<div class="modwait">Your agent is writing the commands of ${names}.</div>`
+    : c.auto && !c.button ? `<div class="modwait">New: ${names}. The next session you start adds ${n > 1 ? "their" : "its"} commands.</div>` : "";
+  const ask = n && (!c.auto || c.button || c.waiting) ? `<button class="btn" data-cheat="write" title="Opens a session with the command typed in: press Enter there">Add the commands of ${cheatN(n)}</button>` : "";
+  // what iSaya wrote about an uninstalled mod goes by itself; only the person's own text waits for an answer
+  const gone = c.gone.map(m => `<div class="modwait">${esc(m.name)} is uninstalled, but the cheat sheet still has your own text about it.</div>
+    <div class="mask"><button class="btn" data-cheat="remove" data-id="${esc(m.id)}" title="Takes its section and its lines under When to use what out of the file">Remove it</button>
+    <button class="btn" data-cheat="keep" data-id="${esc(m.id)}" title="Leaves the text as it is and does not ask again">Keep it</button></div>`).join("");
+  return gone + line + (ask || isOpen("mods") ? `<div class="mask">${ask}${isOpen("mods") ? `<button class="btn ${c.auto ? "on" : ""}" data-cheat="auto" aria-pressed="${!!c.auto}" title="When a mod is new or updated, the next session you start lists its commands with a small helper">Cheat sheet updates itself: ${c.auto ? "on" : "off"}</button>
+    <button class="btn" data-cheat="open" title="${esc(c.file)}">Open cheat sheet</button>` : ""}</div>` : ""); }
+async function cheatDo(body){
+  try { const r = await isayaPost("/cheatsheet", body), d = await r.json().catch(() => ({}));
+    if (!r.ok) return note(d.error || "That did not work");
+    if (d.cheats) V.cheats = d.cheats;
+    if (d.mode === "opened") note("A new session opens: press Enter there", 5000);
+    else if (d.mode === "copy") { navigator.clipboard?.writeText(d.prompt).catch(() => {}); note("Copied — paste it to your agent", 5000); }
+    else if (d.reason) note(d.reason, 5000);
+    else if (d.pid) openPreview({url: "/file?id=" + encodeURIComponent(d.pid), ext: "md", name: d.name, pid: d.pid}); // to change it: "Open in iSaya md" there
+    renderVault();
+  } catch { note("Server not reachable"); } }
+let cheatsAsked = false; // at most once per page, and never over another window; the answer is kept on the server
+function askCheats(){ const c = V?.cheats;
+  if (cheatsAsked || !c || c.problem || c.auto !== null || !c.missing.length || $("popwin") || !tourSeen() || document.hidden) return;
+  cheatsAsked = true; const n = c.missing.length;
+  const w = popup("cheats", "Your mods' commands", `<div class="nm-w"><div class="us-sum">You have ${cheatN(n)} whose commands iSaya does not know yet: ${esc(c.missing.join(", "))}. Shall your agent list them, with a short explanation for each?</div>
+    <div class="us-note">A small helper does it in the next session you start, about 15 seconds per new or updated mod. It uses a little of your usage and opens or changes nothing else. You can switch this off in the Mods panel.</div>
+    <div class="sf-foot"><button class="btn" id="chNo">Not now</button><button class="btn on" id="chYes">Yes, keep it up to date</button></div></div>`);
+  w.querySelector("#chNo").onclick = () => { closePopup(); cheatDo({auto: false}); };
+  w.querySelector("#chYes").onclick = () => { closePopup(); cheatDo({auto: true}).then(() => note("The next session you start adds them", 4000)); }; }
+// one line per command; its options are small buttons beside it: a click copies the command with that option
+const cmdText = s => s.split(" / ")[0].split("<")[0].trim();
+const cmdRow = c => `<div class="mc" data-copy="${esc(cmdText(c.cmd))}" title="Click to copy"><div><code>${esc(c.cmd)}</code>${(c.opts || []).map(o =>
+  `<button class="mopt" data-copy="${esc(o[0] === "<" ? cmdText(c.cmd) : `${c.cmd} ${o}`)}" title="Copy ${esc(c.cmd)} ${esc(o)}">${esc(o)}</button>`).join("")}</div><span>${esc(c.desc)}</span></div>`;
+const modCmds = m => `<div class="mcmds">${(m.cmds || []).length ? m.cmds.map(cmdRow).join("") : `<div class="mc"><span>${V.cheats?.missing.includes(m.name) ? "Its commands are not listed yet." : "No slash commands."}</span></div>`}${
+  m.sheet === "ai" ? `<div class="mc by">Written by a small model from the mod's own texts. Your changes in the cheat sheet stay.</div>` : ""}</div>`;
 function renderVault(){
   if (!V) return;
   $("deck").innerHTML = V.skills.length ? V.skills.map(s => `<div class="card" data-copy="/${esc(s.name)}" title="${esc(s.desc)}"><span class="play">▶</span>
@@ -266,6 +303,7 @@ function renderVault(){
   $("mods").innerHTML = (isOpen("mods") ? `<div class="more" style="display:block;margin-bottom:8px">Switches turn a mod on or off. While an agent is working, changes wait until every session is idle.</div>` : "")
     + (npend ? `<div class="modwait">⏳ ${npend} change${npend > 1 ? "s" : ""} queued — applied when your agent is idle${V.busy?.length ? ` (busy: ${esc([...new Set(V.busy)].join(", "))})` : ""}</div>` : "")
     + (V.modlog?.[0] && Date.now() / 1000 - V.modlog[0].ts < 120 ? `<div class="modwait ok">${esc(V.modlog[0].msg)}</div>` : "")
+    + cheatBar()
     + V.mods.map(m => { const q = m.id in pend, want = q ? pend[m.id] : m.enabled;
     return `<div class="mod" title="${esc(m.desc)}"><span class="dot ${want ? "on" : ""} ${q ? "queued" : ""}"></span><button class="tog ${want ? "on" : ""} ${q ? "queued" : ""}" data-id="${esc(m.id)}" data-want="${!want}"
       title="${q ? "Queued: click again to cancel" : want ? "Turn off" : "Turn on"}"><i></i></button>
@@ -274,7 +312,8 @@ function renderVault(){
     <div class="more" style="grid-column:2/4">${esc(m.desc) || "No description."}${m.skills.length ? `<br>Skills: ${m.skills.map(s => "/" + esc(s)).join(", ")}` : ""}</div>${isOpen("mods") && modOpen.has(m.id) ? modCmds(m) : ""}</div>`; }).join("");
   document.querySelectorAll("#mods .tog").forEach(b => b.onclick = ev => { ev.stopPropagation(); toggleMod(b.dataset.id, b.dataset.want === "true"); });
   document.querySelectorAll(".mexp").forEach(b => b.onclick = ev => { ev.stopPropagation(); const id = b.dataset.m; modOpen.has(id) ? modOpen.delete(id) : modOpen.add(id); renderVault(); });
-  document.querySelectorAll(".mc[data-copy]").forEach(c => c.onclick = ev => { ev.stopPropagation(); copy(c.dataset.copy); });
+  document.querySelectorAll("#mods [data-cheat]").forEach(b => b.onclick = ev => { ev.stopPropagation(); cheatDo(b.dataset.cheat === "auto" ? {auto: !V.cheats.auto} : {action: b.dataset.cheat, id: b.dataset.id}); });
+  document.querySelectorAll(".mc[data-copy], .mopt").forEach(c => c.onclick = ev => { ev.stopPropagation(); copy(c.dataset.copy); });
   // one row per project (the server rolls Claude's folders up through the project registry); sessions without a
   // project add up in one Scratch row, which has no point in the design and so is not clickable
   const projs = [...V.projects].sort((a,b) => b.last - a.last), sc = V.scratch || {sessions: 0, memories: 0};

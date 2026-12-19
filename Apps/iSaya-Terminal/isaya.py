@@ -3,7 +3,7 @@
   python isaya.py status              what is connected, where your data lives
   python isaya.py install [--dry-run] [--vault PATH]
                                       make your data folders, add iSaya's hooks to Claude Code's settings.json and
-                                      its skill (/note) to ~/.claude/skills, and ask whether to turn the vault on
+                                      its skills (/note, /isaya-cheatsheet) to ~/.claude, and ask whether to turn the vault on
                                       (while it is off; --vault PATH answers up front) (safe to run again)
   python isaya.py uninstall [--dry-run]  remove them again; your data stays where it is
   python isaya.py vault sweep [--session ID]  copy your sessions into the vault now (also runs by itself)
@@ -285,7 +285,10 @@ def change(action, dry, vault=None):
     skills_dir = SETTINGS.parent / "skills"  # next to the settings file, so tests with a temp settings.json stay in temp
     skills = claude.plan_skills(skills_dir, paths.APP, removing=action == "uninstall")
     work = [s for s in skills if s[0] in ("add", "update", "remove")]
-    if new == old and not work:
+    agents_dir = SETTINGS.parent / "agents"
+    agents = claude.plan_agents(agents_dir, paths.APP, removing=action == "uninstall")
+    agent_work = [a for a in agents if a[0] in ("add", "update", "remove")]
+    if new == old and not work and not agent_work:
         print(f"Nothing to do: iSaya is already {'installed' if action == 'install' else 'not installed'} in {SETTINGS.parent}")
     if new != old:
         print(f"{'Would change' if dry else 'Changing'} {SETTINGS}:")
@@ -293,11 +296,15 @@ def change(action, dry, vault=None):
     for act, name in skills:
         if act != "same":
             print(f"  {'would ' if dry else ''}{act} skill /{name}" + (" (a skill of yours has this name; left alone)" if act == "skip" else ""))
+    for act, name in agents:
+        if act != "same":
+            print(f"  {'would ' if dry else ''}{act} helper agent {name}" + (" (an agent of yours has this name; left alone)" if act == "skip" else ""))
     if not dry:
         if new != old:
             claude.write(SETTINGS, new, text, mtime)
             print(f"Backup of the previous settings: {SETTINGS.name}{claude.LAST_SUFFIX} (from before iSaya: "
                   f"{SETTINGS.name}{claude.BACKUP_SUFFIX}). New Claude sessions use the new settings.")
+        claude.apply_agents(agents_dir, agent_work, paths.APP)  # before the skill that runs in it
         claude.apply_skills(skills_dir, work, paths.APP)
     code = vault_step(dry, vault) if action == "install" else 0  # uninstall never touches the vault or local.json
     if dry:
@@ -332,7 +339,7 @@ def status():
     for py in sorted({str(h.get("command", "")) for _, h in hooks}):
         why = "not found" if not Path(py).is_file() else "in a venv: run install again to use its base Python" if is_venv_python(py) else ""
         print(f"Hooks' Python  {py}" + (f" ({why})" if why else ""))
-    sk = claude.plan_skills(SETTINGS.parent / "skills", paths.APP)
+    sk = claude.plan_skills(SETTINGS.parent / "skills", paths.APP) + claude.plan_agents(SETTINGS.parent / "agents", paths.APP)
     print(f"Skills         {sum(a == 'same' for a, _ in sk)}/{len(sk)} up to date" + ("" if all(a == "same" for a, _ in sk) else " (run: python isaya.py install)"))
     print(f"Python         {sys.version.split()[0]} " + ("OK" if ok else "(needs 3.11 or newer)"))
     print(f"Browser        {chrome_line()}")

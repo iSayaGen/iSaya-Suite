@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import access
-from .adapters.claude_code import session
+from isaya_core.adapters.claude_code import session
 from .files import Answer
 from .newfile import RESERVED, cross_name
 from isaya_core.ids import path_key as key

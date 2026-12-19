@@ -58,7 +58,7 @@ running. Right-click an icon in the taskbar to pin it.
    every repo in it.
    Your name for the apps goes into `Data` too: "Nova" makes "Nova Terminal", "Nova md" and "Nova db". Press Enter to keep
    iSaya. Change it any time with a click on the name at the top of iSaya Terminal, which also asks for it when setup did not.
-3. Connects iSaya Terminal to Claude Code (hooks and the `/note` command) and asks about the session vault, which
+3. Connects iSaya Terminal to Claude Code (hooks, and the commands `/note` and `/isaya-cheatsheet`) and asks about the session vault, which
    keeps a copy of every session and is off unless you turn it on.
 4. Adds iSaya Terminal, iSaya md and iSaya db to the Start menu, and to the desktop if you say yes (`--desktop` and `--no-desktop`
    answer up front). The shortcuts run with the Python that runs the setup, never with one of a virtual environment.

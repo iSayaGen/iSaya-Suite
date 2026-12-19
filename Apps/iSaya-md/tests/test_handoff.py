@@ -11,7 +11,7 @@ import pytest
 from conftest import REPO, write
 from isaya_core import comments
 from isaya_md import handoff
-from isaya_md.adapters.claude_code import session
+from isaya_core.adapters.claude_code import session
 from isaya_core.ids import file_id, path_key as key
 
 LONG = "A paragraph with more than enough plain words in it to be pinned and found again."

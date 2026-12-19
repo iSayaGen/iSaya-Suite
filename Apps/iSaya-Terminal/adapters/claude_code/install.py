@@ -37,7 +37,9 @@ OWN_FILES = ("isaya.py", "hook.py", "launch.py")  # a folder holding all three i
 BACKUP_SUFFIX = ".isaya-install-bak"  # the first backup: written once, kept for good
 LAST_SUFFIX = ".isaya-install-bak-last"  # the latest backup: replaced on every write
 SKILLS_SRC = Path(__file__).resolve().parent / "skills"
+AGENTS_SRC = Path(__file__).resolve().parent / "agents"  # <name>.md -> ~/.claude/agents/<name>.md, by the same rules
 SKILL_MARK = "<!-- installed by iSaya Terminal"
+MATERIAL = "\n<!-- mods: written by iSaya Terminal, taken away again when their entries are done -->\n"  # in /isaya-cheatsheet (cheatskill.py)
 
 
 def core_folder():
@@ -55,11 +57,15 @@ def skill_texts(app, core=None):
             for d in sorted(SKILLS_SRC.iterdir()) if (d / "SKILL.md").is_file()}
 
 
-def plan_skills(skills_dir, app, removing=False):
-    """[(action, name)]: add / update / same / skip (a user's own skill of that name) / remove."""
+def agent_texts(app):
+    """{agent name: its file's text for this app folder}: the helper of /isaya-cheatsheet, which has no tool to run, open or fetch anything."""
+    return {f.stem: f.read_text(encoding="utf-8").replace("{{ISAYA_APP}}", str(app)) for f in sorted(AGENTS_SRC.glob("*.md"))}
+
+
+def _plan(files, removing):
+    """[(action, name)] for {name: (file, text)}: add / update / same / skip (the person's own file of that name) / remove."""
     out = []
-    for name, text in skill_texts(app).items():
-        f = Path(skills_dir) / name / "SKILL.md"
+    for name, (f, text) in files.items():
         cur = f.read_text(encoding="utf-8") if f.is_file() else None
         ours = cur is not None and SKILL_MARK in cur
         if removing:
@@ -70,23 +76,50 @@ def plan_skills(skills_dir, app, removing=False):
         elif not ours:
             out.append(("skip", name))
         else:
-            out.append(("same" if cur == text else "update", name))
+            out.append(("same" if cur.split(MATERIAL)[0] == text else "update", name))
     return out
 
 
+def _apply(files, plan):
+    for action, name in plan:
+        f, text = files[name]
+        if action in ("add", "update"):
+            f.parent.mkdir(parents=True, exist_ok=True)
+            tmp = f.with_name(f.name + ".isaya-tmp")  # a whole file or the old one, never half of it
+            tmp.write_text(text, encoding="utf-8")
+            os.replace(tmp, f)
+        elif action == "remove":
+            f.unlink()
+
+
+def _skill_files(skills_dir, app):
+    return {name: (Path(skills_dir) / name / "SKILL.md", text) for name, text in skill_texts(app).items()}
+
+
+def _agent_files(agents_dir, app):
+    return {name: (Path(agents_dir) / f"{name}.md", text) for name, text in agent_texts(app).items()}
+
+
+def plan_skills(skills_dir, app, removing=False):
+    """[(action, name)]: add / update / same / skip (a user's own skill of that name) / remove."""
+    return _plan(_skill_files(skills_dir, app), removing)
+
+
 def apply_skills(skills_dir, plan, app):
-    texts = skill_texts(app)
+    _apply(_skill_files(skills_dir, app), plan)
     for action, name in plan:
         d = Path(skills_dir) / name
-        if action in ("add", "update"):
-            d.mkdir(parents=True, exist_ok=True)
-            tmp = d / "SKILL.md.isaya-tmp"  # a whole file or the old one, never half a skill
-            tmp.write_text(texts[name], encoding="utf-8")
-            os.replace(tmp, d / "SKILL.md")
-        elif action == "remove":
-            (d / "SKILL.md").unlink()
-            if not any(d.iterdir()):
-                d.rmdir()
+        if action == "remove" and not any(d.iterdir()):
+            d.rmdir()
+
+
+def plan_agents(agents_dir, app, removing=False):
+    """The same for ~/.claude/agents/<name>.md."""
+    return _plan(_agent_files(agents_dir, app), removing)
+
+
+def apply_agents(agents_dir, plan, app):
+    _apply(_agent_files(agents_dir, app), plan)
 
 
 def _entry(python, script, timeout):

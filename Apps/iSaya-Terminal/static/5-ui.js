@@ -412,9 +412,11 @@ addEventListener("keydown", ev => { if (ev.key === "Escape") toggleColorPop(fals
 
 /* ---------- loop ---------- */
 // The server counts the open pages by this id and stops with the last one, so a closing page says goodbye. keepalive lets the
-// request outlive the page; a reload is a new page that reports at once.
+// request outlive the page; a reload is a new page that reports at once. It also says where the window is: the next one opens there.
 const PAGE = crypto.randomUUID(); let serverRun = "";
-addEventListener("pagehide", () => { isayaPost("/api/bye", {page: PAGE}, {keepalive: true}).catch(() => {}); });
+addEventListener("pagehide", () => {
+  const place = {x: screenX, y: screenY, w: outerWidth, h: outerHeight, screen: {w: screen.width, h: screen.height}};
+  isayaPost("/api/bye", {page: PAGE, place}, {keepalive: true}).catch(() => {}); });
 async function newToken(){ const m = (await (await fetch("/")).text()).match(/name="isaya-token" content="([^"]+)"/);
   if (m) document.querySelector('meta[name="isaya-token"]').content = m[1]; return !!m; }
 async function poll(){
@@ -437,7 +439,7 @@ let vaultBusy = false;
 // previews from months that were moved to events-archive/ stay visible
 fetch("/archived-previews").then(r => r.json()).then(d => { for (const e of d.events) if (!previews.has(e.preview)) previews.set(e.preview, e); renderRight(); }).catch(() => {});async function loadVault(){
   if (vaultBusy) return; vaultBusy = true;
-  try { V = await (await fetch("/vault")).json(); applyCaps(); buildNodes(); renderVault(); renderStatus(); } catch {} finally { vaultBusy = false; }
+  try { V = await (await fetch("/vault")).json(); applyCaps(); buildNodes(); renderVault(); renderStatus(); askCheats(); } catch {} finally { vaultBusy = false; }
 }
 // panels and buttons the harness cannot fill are hidden (V.caps from the server's provider, see providers.py)
 function applyCaps(){

@@ -15,6 +15,10 @@ hides the panels a provider does not offer.
   groups      groups()                      session groups from the harness's own sidebar (else: by folder)
   vault       sweep_vault(vault, only_session=None)   copies the harness's sessions into the vault; returns a report dict
               parse_transcript(path)                  one raw transcript -> turns for vault search (vault_search.py)
+  cheatsheet  mods(), installed(), uninstall(id), knows(id, word), cheat_prepare(ids), cheat_note(ids), cheat_drafts(since), cheat_start(ids, folder)
+                                            the mods' commands in the Mods panel (cheatsheet.py; only asked with this capability)
+
+`build_skills`: names of skills whose work goes on after the person's next message (Token usage).
 
 Chosen by $ISAYA_HARNESS: "claude-code", or "none". Default: claude-code when Claude's folder exists, else none.
 """
@@ -29,6 +33,7 @@ class NullProvider:
     """A harness that offers nothing beyond its events (the replay demo, or no harness at all)."""
     name = "none"
     capabilities = frozenset()
+    build_skills = ()
 
     def catalog(self):
         """Mods, skills and the hook count for the Tools window; empty here."""

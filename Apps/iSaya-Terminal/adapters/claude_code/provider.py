@@ -8,6 +8,7 @@ pushes events). The core server only talks to this through the methods below (se
   groups()             session id -> sidebar group name (Claude desktop app, read-only; sidebar.py)
   usage_cache()        per session: context size + prompt-cache warmth (usage.py)
   usage_board(days, vault, build_skills)   all tokens per session / skill, days 0 = all time (usage.py)
+  mods(), knows(), cheat_*()   the cheat sheet of the mods' commands (cheatskill.py)
   mod_state(id)        is this mod installed, and is it on?   apply_mods(changes)  write them to settings.json
   disk_rows()          what Claude keeps on the drive (Disk window)
   background()         loops to run in the server (the /watch library sweep)
@@ -23,8 +24,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))  # the app folder: core helpers (vaultlib)
+import cheatskill  # noqa: E402  the cheat sheet: the /isaya-cheatsheet skill and what comes back from it
 import install  # noqa: E402  the one writer of settings.json (backups, change-time check, atomic replace)
 import sidebar  # noqa: E402  the Claude desktop app's sidebar groups
+from isaya_core.adapters.claude_code import session  # noqa: E402  opens a session with the prompt typed in
 from isaya_terminal import vaultlib  # noqa: E402  core: load_json
 import usage  # noqa: E402  token usage + prompt-cache warmth, read from Claude's transcripts
 import watchlib  # noqa: E402  /watch runs -> small reusable library, videos dropped
@@ -77,61 +80,91 @@ def first_cwd(path):
 
 class ClaudeCodeProvider:
     name = "claude-code"
-    capabilities = frozenset({"projects", "skills", "mods", "memories", "titles", "usage", "groups", "vault"})
+    capabilities = frozenset({"projects", "skills", "mods", "memories", "titles", "usage", "groups", "vault", "cheatsheet"})
+    build_skills = ("isaya-appbuilder",)  # skills whose work goes on after the next message (Token usage); local.json adds more
 
     def __init__(self, claude, project_name, remap=None, app_dir=None):
         self.claude = Path(claude)
         self.app_dir = app_dir  # the Claude desktop app's folder (%APPDATA%\Claude)
         self._groups = (0.0, {})  # (when read, result): the page asks every 15 s
         self.settings = self.claude / "settings.json"
-        self.cheatsheet = self.claude / "mods-cheatsheet.md"
         self.project_name = project_name  # folder -> project name (the core's aliases)
         self._titles = {}  # transcript path -> (bytes already read, last title found)
         self._cwds = {}  # transcript path -> its first cwd (it never changes), or its size while none was found yet
         usage.REMAP.update(remap or {})
 
     # ---------- catalog: what is installed ----------
-    def mod_commands(self):
-        """Slash commands per mod id, read from the user's mods cheat sheet (## Name (id) + a | `cmd` | what it does | table)."""
-        out, cur = {}, None
-        try:
-            lines = self.cheatsheet.read_text(encoding="utf-8-sig", errors="replace").splitlines()
-        except Exception:
-            return out
-        for line in lines:
-            if line.startswith("## "):
-                cur = line[line.rfind("(") + 1:line.rfind(")")] if "(" in line else None
-            elif cur and line.startswith("| `"):
-                cells = [c.strip() for c in re.split(r"(?<!\\)\|", line.strip().strip("|"))]  # \| inside a cell is a literal pipe
-                if len(cells) >= 2:
-                    out.setdefault(cur, []).append({"cmd": cells[0].replace("`", "").replace("\\|", "|"), "desc": cells[-1].replace("\\|", "|")})
-        return out
-
     def _installed(self):
-        return load_json(self.claude / "plugins" / "installed_plugins.json", {}).get("plugins", {})
+        got = load_json(self.claude / "plugins" / "installed_plugins.json", {})
+        got = got.get("plugins") if isinstance(got, dict) else None
+        return got if isinstance(got, dict) else {}
 
     def catalog(self):
         settings = load_json(self.settings, {})
         enabled = settings.get("enabledPlugins", {})
-        mods, skills = [], scan_skills(self.claude / "skills", "you")
-        cheat = self.mod_commands()
+        mods = []
+        skills = [s for s in scan_skills(self.claude / "skills", "you") if s["name"] != cheatskill.SKILL]  # iSaya's own helper, not for the person
         for pid, entries in self._installed().items():
             e = entries[0] if entries else {}
             path = Path(e.get("installPath", ""))
             mod_skills = scan_skills(path / "skills", pid.split("@")[0]) if path.exists() else []
-            skills += mod_skills
+            if enabled.get(pid):  # the skills of a switched-off mod do not work
+                skills += mod_skills
             commands = [c.stem for c in (path / "commands").glob("*.md")] if path.exists() else []
             manifest = load_json(path / ".claude-plugin" / "plugin.json", {})
             mods.append({
                 "id": pid, "name": pid.split("@")[0], "version": e.get("version", ""),
                 "enabled": bool(enabled.get(pid)), "desc": manifest.get("description", "")[:200],
                 "skills": [s["name"] for s in mod_skills], "commands": commands,
-                "cmds": cheat.get(pid, []) + [{"cmd": "/" + s["name"], "desc": s["desc"]} for s in mod_skills],
+                "cmds": [{"cmd": "/" + s["name"], "desc": s["desc"]} for s in mod_skills],  # the core adds the cheat sheet's
                 "installed": e.get("installedAt", ""),
             })
 
         hooks = sum(len(g.get("hooks", [])) for groups in settings.get("hooks", {}).values() for g in groups)
         return {"mods": mods, "skills": skills, "hooks": hooks, "model_style": settings.get("outputStyle", "")}
+
+    # ---------- the cheat sheet: what the core's keeper asks (isaya_terminal/cheatsheet.py) ----------
+    def mods(self):
+        """[{id, version, path, enabled}] of every installed mod whose folder is there."""
+        enabled = load_json(self.settings, {}).get("enabledPlugins", {})
+        return [{"id": pid, "version": str(e[0].get("version") or "0"), "path": e[0]["installPath"], "enabled": bool(enabled.get(pid))}
+                for pid, e in self._installed().items() if e and e[0].get("installPath") and Path(e[0]["installPath"]).is_dir()]
+
+    def installed(self):
+        """The ids of all installed mods, or None when the list cannot be read: then nobody may conclude that a mod is gone."""
+        try:
+            got = json.loads((self.claude / "plugins" / "installed_plugins.json").read_text(encoding="utf-8-sig"))["plugins"]
+        except (OSError, ValueError, KeyError, TypeError):
+            return None
+        return set(got) if isinstance(got, dict) else None
+
+    def uninstall(self, pid):
+        """The command that uninstalls a mod."""
+        entry = (self._installed().get(pid) or [{}])[0]
+        scope = entry.get("scope")
+        return f"claude plugin uninstall {pid}" + (f" --scope {scope}" if scope in ("project", "local") else "")
+
+    def _mod_path(self, pid):
+        return next((m["path"] for m in self.mods() if m["id"] == pid), None)
+
+    def knows(self, pid, word):
+        path = self._mod_path(pid)
+        return bool(path) and cheatskill.knows(path, pid, word)
+
+    def cheat_prepare(self, ids):
+        return cheatskill.prepare(self.claude / "skills", [m for m in self.mods() if m["id"] in ids])
+
+    def cheat_note(self, ids):
+        return cheatskill.note(ids)
+
+    def cheat_drafts(self, since):
+        return cheatskill.drafts(self.claude, since)
+
+    def cheat_start(self, ids, folder):
+        """A new session in the desktop app with the command typed in; without the app: the command to paste."""
+        prompt = f"/{cheatskill.SKILL} {' '.join(ids)}"
+        got = session.start_session(str(folder), prompt)
+        return {"mode": "opened" if got["mode"] == "desktop_prefilled" else "copy", "prompt": prompt, "reason": got["reason"] or ""}
 
     # ---------- folders: the raw material of the Projects panel (the core rolls them up into projects) ----------
     def _first_cwd(self, f, size):

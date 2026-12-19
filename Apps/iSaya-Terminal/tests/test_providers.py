@@ -55,11 +55,18 @@ def claude(tmp_path):
 
 
 def test_catalog_reads_skills_and_mods(claude):
-    cat = claude_provider.ClaudeCodeProvider(claude, lambda cwd: Path(cwd).name).catalog()
-    assert {s["name"] for s in cat["skills"]} == {"note", "skin-designer"}
+    helper = claude / "skills" / "isaya-cheatsheet"
+    helper.mkdir()
+    (helper / "SKILL.md").write_text("---\nname: isaya-cheatsheet\n---\n", encoding="utf-8")
+    prov = claude_provider.ClaudeCodeProvider(claude, lambda cwd: Path(cwd).name)
+    cat = prov.catalog()
+    assert [s["name"] for s in cat["skills"]] == ["note"]  # no skill of a switched-off mod, nor iSaya's own helper
+    assert cat["mods"][0]["skills"] == ["skin-designer"]  # the Mods panel still names them
     assert cat["mods"][0]["id"] == "skins@kit" and cat["mods"][0]["enabled"] is False
     assert "projects" not in cat and "memories" not in cat  # those come from folders(), rolled up by the core
     assert cat["model_style"] == "x"
+    (claude / "settings.json").write_text(json.dumps({"enabledPlugins": {"skins@kit": True}}), encoding="utf-8")
+    assert {s["name"] for s in prov.catalog()["skills"]} == {"note", "skin-designer"}
 
 
 def test_folders_are_raw_rows(claude):

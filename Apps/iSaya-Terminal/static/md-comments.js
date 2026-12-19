@@ -70,10 +70,17 @@ export function hide() {
   closeCard?.();
 }
 
+// The preview's tool line: how many comments, and the way to iSaya md, where the file is changed and commented (also without comments).
+function toolLine(tools, count, pid, openApp, appFound) {
+  tools.innerHTML = count + `<button class="btn" id="mdcOpen" ${appFound ? "" : "disabled"} title="${appFound ? "Edit the file or comment on it there" : "iSaya md is not installed"}">Open in iSaya md</button>`;
+  if (appFound) tools.querySelector("#mdcOpen").onclick = () => openApp("isaya-md", pid);
+}
+
 // Fetches the comments of this listed file and draws them. A newer preview (or a closed dialog) drops an older answer.
 export async function show({core, text, pid, article, tools, openApp, appFound}) {
   hide();
   const mine = ++seq;
+  toolLine(tools, "", pid, openApp, appFound);
   let got = {pins: [], why: ""};
   try {
     const r = await fetch("/md/comments?id=" + encodeURIComponent(pid));
@@ -121,9 +128,7 @@ export async function show({core, text, pid, article, tools, openApp, appFound})
   observer = new ResizeObserver(layout);
   observer.observe(article);
   const t = tally(pins);
-  tools.innerHTML = `<span class="mdcsum" title="Comments from iSaya md, shown read only">💬 ${t.open} open${t.done ? ` · ${t.done} done` : ""}</span>`
-    + `<button class="btn" id="mdcOpen" ${appFound ? "" : "disabled"} title="${appFound ? "Reply, change or tick comments there" : "iSaya md is not installed"}">Open in iSaya md</button>`;
-  if (appFound) tools.querySelector("#mdcOpen").onclick = () => openApp("isaya-md", pid);
+  toolLine(tools, `<span class="mdcsum" title="Comments from iSaya md, shown read only">💬 ${t.open} open${t.done ? ` · ${t.done} done` : ""}</span>`, pid, openApp, appFound);
 }
 
 globalThis.addEventListener?.("click", ev => { if (closeCard && !ev.target.closest?.(".mdpincard, .mdpin")) closeCard(); });

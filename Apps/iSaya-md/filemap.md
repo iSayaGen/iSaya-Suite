@@ -88,7 +88,5 @@
 - `static/js/page-pins.js`, `map-comments.js`, `pin-card.js` — comments on the Page, in the Map, and the card both share.
 - `tests/test_pins.py`, `tests/js/map-comments.test.mjs` — their tests (the store's own tests and the shared vectors are in isaya-core); `tests/js/core-hooks.mjs` — lets node load `/core/isaya-blocks.js` from the core the tests run ons.
 - `isaya_md/handoff.py` — the session folder rule, the panel's offer, starting a session. The page never sends a path.
-- `isaya_md/adapters/` — one folder per harness; `claude_code/` is the only one so far.
-- `isaya_md/adapters/claude_code/session.py` — the `claude://` link and when it cannot be used; opens without a shell.
 - `static/js/hand-logic.js`, `hand.js` — Hand to harness: the prompt, pure; the confirm panel.
 - `tests/test_handoff.py`, `tests/js/hand.test.mjs` — their tests; nothing real ever starts.

@@ -91,6 +91,18 @@ def test_lab_and_knowledge_are_sources_of_their_own(world):
     assert {s["source"]: s["count"] for s in snap.sources if s["source"] != "project"} == {"workbench": 1, "library": 1}
 
 
+def test_the_terminals_cheat_sheets_are_a_place_of_their_own(world, monkeypatch):
+    data = world.workbench.parent / "shared data"
+    monkeypatch.setenv("ISAYA_DATA", str(data))
+    write(data / "comments.md", "not listed\n")
+    assert "Cheat sheets" not in [s["name"] for s in world.app().index.current().sources]  # none yet: no empty place
+    write(data / "harness" / "claude-code" / "cheatsheet.md", "# Cheat sheet\n")
+    snap = world.app().index.current()
+    row = next(f for f in snap.files if f["name"] == "cheatsheet.md")
+    assert (row["project"], row["source"], row["rel"]) == ("Cheat sheets", "project", "claude-code/cheatsheet.md")
+    assert "comments.md" not in [f["name"] for f in snap.files]  # only that folder, never the rest of the data folder
+
+
 def test_knowledge_missing_is_a_source_with_missing_true(world):
     world.configure(library=str(world.base / "gone"))
     write(world.workbench / "plan.md")

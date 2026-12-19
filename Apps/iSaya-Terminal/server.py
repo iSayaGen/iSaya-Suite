@@ -51,6 +51,7 @@ from isaya_terminal import providers  # the harness the dashboard asks for skill
 from isaya_terminal import notes  # preview pins (the Terminal's own)
 from isaya_core import notes as later  # the Later inbox (isaya-core, shared Data folder)
 from isaya_core.store import StoreError  # what a store that cannot be read or saved raises
+from isaya_terminal import cheatsheet  # the mods' commands: your cheat sheet in the shared Data folder (docs/cheatsheet.md)
 from isaya_terminal import thumbs  # still pictures for HTML previews
 from isaya_terminal import projects_registry  # the vault's project registry (projects.json)
 from isaya_terminal import grouping  # which group a session belongs to (shared with the Projects panel)
@@ -70,6 +71,7 @@ from isaya_core import walk  # the "All files" rules, shared with other iSaya ap
 from isaya_core import labels  # where a project folder lives (workspace / repo / folder), the same words iSaya-md shows
 from isaya_core import lifetime  # which pages are open, and when to stop
 from isaya_core import launchkit  # the flag a launcher starts this server with
+from isaya_core import windowplace  # where the window was closed, for launch.py
 from isaya_core.walk import OPEN_ONLY_EXT, VIEW_EXT  # the same objects: /file security uses VIEW_EXT
 
 HERE = paths.APP
@@ -100,7 +102,7 @@ except Exception:
     LOCAL = {}
 SESSION_CWD = LOCAL.get("session_cwd", {})
 _build = LOCAL.get("usage_build_skills")
-BUILD_SKILLS = tuple(s for s in _build if isinstance(s, str)) if isinstance(_build, list) else ()  # Token usage popup
+BUILD_SKILLS = tuple(s for s in _build if isinstance(s, str)) if isinstance(_build, list) else ()  # yours, on top of the provider's (build_skills)
 
 
 # ---------- event log: read incrementally, keep it small, never lose history ----------
@@ -155,6 +157,15 @@ def _fix(rec):
         rec["pid"] = pid  # the page names a file by this id when it asks for something done to it
         _pids[rec["pid"]] = real
     return rec
+
+
+def list_file(path):
+    """Let the page's viewer show one of iSaya's own files that no event named (the cheat sheet). Returns its preview id."""
+    real = Path(path).resolve()
+    pid = preview_id(real)
+    _allowed.add(str(real).lower())
+    _pids[pid] = str(real)
+    return pid
 
 
 def preview_id(path):
@@ -721,7 +732,7 @@ def usage_board(days):
     """The provider's token totals (it also reads the vault's copies), plus the same rows added up per project, by the
     decision the Projects panel uses. Looking only: this never registers a project."""
     vp, _ = vault_home()
-    board = PROVIDER.usage_board(days, vp, BUILD_SKILLS)
+    board = PROVIDER.usage_board(days, vp, (*PROVIDER.build_skills, *BUILD_SKILLS))
     rows = board["sessions"]
     if not rows:
         return {**board, "projects": []}
@@ -1082,6 +1093,36 @@ def open_app(app, pid=None):
         return 500, {"ok": False, "msg": f"{spec['name']} could not be started ({e.__class__.__name__})."}
     threading.Thread(target=_report_exit, args=(spec["name"], proc), daemon=True).start()
     return 200, {"ok": True, "msg": f"Opening {spec['name']}" + (f": {Path(args[1]).name}" if args else "") + "…"}
+
+
+# ---------- the cheat sheet: which commands the mods have (cheatsheet.py) ----------
+CHEATS = cheatsheet.Keeper(PROVIDER, paths.CACHE) if "cheatsheet" in PROVIDER.capabilities else None
+
+
+def cheat_loop():
+    """Every few seconds: take out uninstalled mods, save the drafts that came back, offer what is missing."""
+    while CHEATS and not LIFE.stopping:
+        try:
+            with LIFE.work():
+                CHEATS.tick()
+        except Exception as e:
+            health_add("server", f"cheat sheet: {e.__class__.__name__}: {e}", "")
+        time.sleep(5)
+
+
+def with_cheats(v):
+    """The vault answer with the cheat sheet's commands on each mod. Read at every ask, so a new entry shows at once."""
+    if not CHEATS:
+        return v
+    have = CHEATS.sheet.entries()
+    mods = []
+    for m in v["mods"]:
+        e = have.get(m["id"])
+        listed = {c["cmd"].split(" ")[0].lstrip("/").split(":")[-1] for c in e["cmds"]} if e else set()  # a skill that is in the sheet is not listed twice
+        rows = [{"cmd": base, "opts": opts, "desc": c["desc"]} for c in (e["cmds"] if e else []) for base, opts in [cheatsheet.split(c["cmd"])]]
+        mods.append({**m, "cmds": rows + [c for c in m["cmds"] if c["cmd"].lstrip("/") not in listed],
+                     "sheet": e["by"] if e else "", "about": e["about"] if e else ""})
+    return {**v, "mods": mods, "cheats": CHEATS.state()}
 
 
 def scan_vault():
@@ -1503,7 +1544,7 @@ class Handler(BaseHTTPRequestHandler):
         if url.path == "/projectfiles":
             return self.send_json({"files": with_source(project_files())})
         if url.path == "/vault":
-            return self.send_json({**vault(), "pending": pending, "busy": busy_sessions(), "modlog": mod_log})
+            return self.send_json({**with_cheats(vault()), "pending": pending, "busy": busy_sessions(), "modlog": mod_log})
         if url.path == "/status":
             now = time.time()
             vp, why = vault_home()
@@ -1532,7 +1573,9 @@ class Handler(BaseHTTPRequestHandler):
             if days is None:
                 return self.send(400, b"bad days", "text/plain")
             days = 0 if days == 0 else max(1, min(90, days))  # 0 = all time
-            return self.send_json({**usage_board(days), "build_skills": BUILD_SKILLS, "skills_all": sorted({s["name"] for s in vault()["skills"]})})
+            here = sorted({s["name"] for s in vault()["skills"]})
+            return self.send_json({**usage_board(days), "skills_all": here,
+                                   "build_skills": sorted({*BUILD_SKILLS, *(s for s in PROVIDER.build_skills if s in here)})})
         if url.path == "/skill":  # one skill as a flow: stages + steps parsed from its SKILL.md (only skills the vault scan found)
             name = q.get("name", [""])[0]
             sk = next((s for s in vault()["skills"] if s["name"] == name), None)
@@ -1594,6 +1637,10 @@ class Handler(BaseHTTPRequestHandler):
         except Exception:
             return self.send(400, b"bad request", "text/plain")
         if url.path == "/api/bye":  # a page is closing or reloading; with the last one the server stops a moment later
+            try:
+                windowplace.save(paths.DATA, windowplace.clean(body.get("place")))  # the next window opens there
+            except ValueError:
+                pass  # minimized, or no place sent: the last good one stays
             LIFE.bye(body.get("page"))
             return self.send_json({"ok": True})
         if url.path == "/api/hold":  # a launcher is about to open a window: do not stop now (409: too late, start a new server)
@@ -1626,6 +1673,27 @@ class Handler(BaseHTTPRequestHandler):
             except ValueError as e:  # not a name: the sentence is meant for the person
                 return self.send(400, json.dumps({"error": str(e)}).encode(), "application/json")
             except (StoreError, places.PlacesError) as e:  # nothing was saved
+                return self.send(503, json.dumps({"error": str(e)}).encode(), "application/json")
+        if url.path == "/cheatsheet":  # keep it up to date by itself (true / false), write what is missing now, answer about an uninstalled mod, or show the file
+            if not CHEATS:
+                return self.send(400, b"this harness has no mods", "text/plain")
+            try:
+                got = {}
+                if isinstance(body.get("auto"), bool):
+                    cheatsheet.choose(body["auto"])
+                    CHEATS.tick()
+                elif body.get("action") == "write":
+                    got = CHEATS.start()
+                elif body.get("action") in ("remove", "keep"):  # the person's own text about a mod they uninstalled
+                    if not CHEATS.drop(str(body.get("id", "")), body["action"] == "remove"):
+                        got = {"reason": "Nothing to do: that mod is installed again or already gone from the cheat sheet."}
+                elif body.get("action") == "open":  # in the page's own viewer, which can hand it to iSaya md for changes
+                    f = CHEATS.sheet.path()
+                    got = {"pid": list_file(f), "name": f.name} if f.is_file() else {"reason": "There is no cheat sheet yet: it starts with the first mod."}
+                else:
+                    return self.send(400, b"bad action", "text/plain")
+                return self.send_json({**got, "cheats": CHEATS.state()})
+            except (StoreError, places.PlacesError, OSError) as e:
                 return self.send(503, json.dumps({"error": str(e)}).encode(), "application/json")
         if url.path == "/disk/open":  # open one of the Disk window's folders in Explorer (only paths from that list)
             p = str(body.get("path", ""))
@@ -1706,7 +1774,7 @@ def serve(port, with_window=False):
     except Exception as e:
         print("archiving skipped:", e)
     load_pending()
-    for work in (apply_loop, vault_loop, *PROVIDER.background(LIFE.work),  # vault_loop does nothing when the vault is off
+    for work in (apply_loop, cheat_loop, vault_loop, *PROVIDER.background(LIFE.work),  # vault_loop does nothing when the vault is off
                  build_index,  # the all-time session list, ready before the page asks
                  warm_up):  # what a page load asks for first, ready before it asks
         threading.Thread(target=work, daemon=True).start()

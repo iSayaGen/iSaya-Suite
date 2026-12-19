@@ -64,6 +64,17 @@ def test_a_page_reports_and_says_goodbye(running):
     assert life.ping()["closed"] is True
 
 
+def test_a_goodbye_says_where_the_window_was(running, tmp_path, monkeypatch):
+    import server
+    from isaya_core import windowplace
+    monkeypatch.setattr(server.paths, "DATA", tmp_path)
+    where = {"x": -100, "y": -1253, "w": 1537, "h": 817, "screen": {"w": 2560, "h": 1440}}
+    assert post(running[0], "/api/bye", {"page": "one", "place": where})[0] == 200
+    for junk in ({**where, "x": -32000, "y": -32000}, "far away", None):  # minimized, nonsense, an older page
+        assert post(running[0], "/api/bye", {"page": "one", "place": junk})[0] == 200
+    assert windowplace.load(tmp_path) == where
+
+
 def test_only_a_browser_opening_the_page_counts_as_loading(running):
     port, life, _ = running
     ask(port, "GET", "/")  # the launcher, or the page fetching its new token
