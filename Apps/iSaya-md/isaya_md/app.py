@@ -35,10 +35,10 @@ class App:
             core = corelink.load(settings, quiet=False)[0]
         self.settings = settings if given else settings_module.resolve(settings, core)
         self.terminal = terminal_module.load(self.settings.terminal, core)
-        self.index = index.Index(self.settings, self.terminal)
+        self.activity = activity.Activity()
+        self.index = index.Index(self.settings, self.terminal, touched=self._touched)
         self.design = design.Design(self.terminal)
         self.visits = visits.Visits(self.settings.home)
-        self.activity = activity.Activity()
         folder, why = comments.data_home()
         self.pins = comments.Comments(folder, why=why)  # isaya-core's comment store (comments.json in the shared data folder)
         self.seeker = pins.Seeker(self.pins, self.index.current, self._saved_text, self._list_is_whole)
@@ -64,7 +64,7 @@ class App:
         snapshot = self.index.current()
         design, rev = self.design.now(), snapshot.rev
         self.visits.touch()
-        self._read_activity(snapshot)
+        self._read_activity()
         self.seeker.notice(snapshot)
         with self._beat:
             pending, self._pending_open = self._pending_open, None
@@ -73,16 +73,20 @@ class App:
         return {"design": design, "rev": rev, "open": pending, "changes": self.visits.version + self.activity.version,
                 "pins": self.pins.version() + self.seeker.finished, "later": self.terminal.later_stamp()}
 
-    def _read_activity(self, snapshot):
-        """Takes in what the Terminal's log added. True when agents can be told apart: the Terminal is found, it has collected projects and
-        there is a log. Otherwise everything counts as the person's own, which is a calm state."""
-        path = self.terminal.events_log() if snapshot.projects.state == "on" else None
-        return self.activity.refresh(path)
+    def _read_activity(self):
+        """Takes in what the Terminal's log added. True when agents can be told apart: the Terminal is found and there is a log.
+        Otherwise everything counts as the person's own, which is a calm state."""
+        return self.activity.refresh(self.terminal.events_log())
+
+    def _touched(self):
+        """The Markdown files agents wrote, for the Tree's "Other folders"."""
+        self._read_activity()
+        return self.activity.paths()
 
     def changes(self):
         """Which listed files are new to the person, and who changed them. Only files of the list ever appear here."""
         snapshot = self.index.current()
-        agents = self._read_activity(snapshot)
+        agents = self._read_activity()
         session = self.visits.session()
         rows, by_agent = [], []
         for f in snapshot.files:

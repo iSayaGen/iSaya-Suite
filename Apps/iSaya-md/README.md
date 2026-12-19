@@ -17,7 +17,7 @@ comments to them and hand them to an AI coding session. It runs on `127.0.0.1` o
 
 ## Features
 
-- **Tree:** your Markdown files in four views, with your code (the Code folder, repo by repo) and your workspaces apart, and Ctrl K to open one by name. iSaya Terminal's cheat sheet is in it too.
+- **Tree:** your Markdown files in four views, with your code (the Code folder, repo by repo) and your workspaces apart, and Ctrl K to open one by name. **Other folders** shows what lies outside them: your agent's own instruction files, iSaya Terminal's cheat sheet, and Markdown files your agent wrote elsewhere.
 - **Page:** the file read as a page. **Edit** switches to the editor; nothing is written until you press **Done** or **Save**. Task boxes can be ticked right on the page.
 - **Map:** your files as a sphere, with the open file's outline and comments.
 - **Pick up:** where you left off, with recent changes, open comments and a backlog.
@@ -74,7 +74,7 @@ last window also stops its small server. From a terminal:
 | `python run.py --open <file>` | opens a Markdown file in that window |
 | `python run.py serve --port 8767` | runs the server alone, at `http://127.0.0.1:8767`, until you stop it |
 
-**Which files you see.** Without iSaya Terminal, point iSaya md at up to two folders of your own. Create
+**Which files you see.** Your projects, your Code folder and what your agent wrote show up by themselves once iSaya Terminal has run. For up to two more folders of your own, create
 `%APPDATA%\iSaya-md\local.json` (see [local.example.json](local.example.json)):
 
 ```json

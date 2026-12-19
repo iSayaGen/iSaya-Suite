@@ -78,6 +78,7 @@
 - `isaya_md/runlog.py` — crash log and sign of life for `run.py serve`.
 - `tests/test_runlog.py` — its tests.
 - `isaya_md/visits.py` — what the person has seen; `visits.json`.
+- `isaya_md/elsewhere.py` — files outside every project: the agent's setup files and what agents wrote (decision 0028); `tests/test_elsewhere.py`.
 - `isaya_md/activity.py` — the Terminal's edit events and its archive, read only.
 - `tests/test_visits.py`, `tests/test_activity.py`, `tests/test_changes.py`, `tests/js/pickup.test.mjs` — their tests.
 - `isaya_md/newfile.py` — where new files may go, the templates, and making a file. Keep it strict: the page never sends a path.

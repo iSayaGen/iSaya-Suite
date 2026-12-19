@@ -8,10 +8,11 @@ export {sectionOf};
 export const SOURCE_ORDER = ["project", "workbench", "library", "code"];
 export const SOURCE_ARM = {project: "src:projects", workbench: "src:workbench", library: "src:library", code: "src:code"};
 export const SOURCE_LABEL = {project: "Projects", workbench: "Workbench", library: "Library", code: "Code"};
-// The Tree's sections (decision 0021): Code mirrors the Code folder on disk, Workspaces holds the projects' workspaces.
-export const SECTION_ORDER = ["code", "workspaces", "workbench", "library"];
-export const SECTION_ARM = {code: "sec:code", workspaces: "sec:workspaces", workbench: "src:workbench", library: "src:library"};
-export const SECTION_LABEL = {code: "Code", workspaces: "Workspaces", workbench: "Workbench", library: "Library"};
+// The Tree's sections (decision 0021): Code mirrors the Code folder on disk, Workspaces holds the projects' workspaces. Other folders
+// (decision 0028): files outside all of them, one place per folder; shown only when there are some.
+export const SECTION_ORDER = ["code", "workspaces", "workbench", "library", "other"];
+export const SECTION_ARM = {code: "sec:code", workspaces: "sec:workspaces", workbench: "src:workbench", library: "src:library", other: "sec:other"};
+export const SECTION_LABEL = {code: "Code", workspaces: "Workspaces", workbench: "Workbench", library: "Library", other: "Other folders"};
 export const hasCode = sources => (sources || []).some(s => s.source === "code");
 export const GROUPS = ["Core", "Decisions", "Design", "Drafts", "Other", "Versions"];
 const CLOSED_GROUPS = ["Versions"]; // folded until the person opens them
@@ -34,6 +35,7 @@ const byRel = (a, b) => byText(lower(a.rel), lower(b.rel));
 
 // "Workbench", "Library", "Code · <repo>" or "<project> · ws": where a file comes from, in words.
 export function whereLabel(file) {
+  if (file.section === "other") return file.project;
   if (file.source === "project") return `${file.project} · ${chipText(file.where)}`;
   if (file.source === "code") { // a part of a repo is named too: "Code · suite / app"
     const dir = file.dir || [], at = dir.indexOf(file.repo);
@@ -102,7 +104,7 @@ export function recentFiles(files, count = 8) {
 // null, or why a source or section has nothing to show: missing (no folder), refused (not allowed), empty (no files), unset
 // (Code: no Code folder is set).
 export function sourceNote(source, sources, count) {
-  if (source === "project" || source === "workspaces") return count ? null : "empty";
+  if (source === "project" || source === "workspaces" || source === "other") return count ? null : "empty";
   if (source === "code") {
     const entry = (sources || []).find(s => s.source === "code");
     if (!entry) return "unset";
@@ -251,6 +253,14 @@ function withRepoHeads(projects, repoOf) {
   return top.sort((a, b) => byName(a.label, b.label));
 }
 
+// Other folders: one node per place, then the usual groups. The place's arm is proj:<name>, as everywhere a file has a project.
+function otherNodes(own) {
+  return projectNames(own).map(name => {
+    const mine = own.filter(f => f.project === name);
+    return {type: "proj", key: `other:${name}`, arm: projectArm(name), also: [], label: name, count: mine.length, link: null, children: groupNodes(mine, name, false, false)};
+  });
+}
+
 export function buildSimple(files, sources, filter = "all") {
   const nodes = [];
   const code = hasCode(sources);
@@ -260,12 +270,14 @@ export function buildSimple(files, sources, filter = "all") {
     if (filter !== "all" && filter !== section) continue;
     if (section === "code" && !code) continue; // no Code folder set: no Code section; Workspaces says how to set one
     const own = files.filter(f => sectionOf(f) === section);
+    if (section === "other" && !own.length) continue;
     const node = {type: "src", key: SECTION_ARM[section], arm: SECTION_ARM[section], label: SECTION_LABEL[section], source: section, count: own.length, children: [], note: sourceNote(section, sources, own.length)};
     if (section === "code") node.children = codeNodes(own, wsProjects);
     else if (section === "workspaces") {
       node.children = withRepoHeads(projectNodes(own, homes), projectRepos(files));
       if (!code && files.length) node.hint = noteText("code", "unset");
-    } else node.children = groupNodes(own, `@${section}`, false, false);
+    } else if (section === "other") node.children = otherNodes(own);
+    else node.children = groupNodes(own, `@${section}`, false, false);
     nodes.push(node);
   }
   return nodes;
@@ -345,6 +357,7 @@ export function midItems(files, src) {
   if (src === "workspaces") {
     return projectNames(own).map(name => ({key: name, label: name, count: own.filter(f => f.project === name).length, arm: wsArm(name)}));
   }
+  if (src === "other") return projectNames(own).map(name => ({key: name, label: name, count: own.filter(f => f.project === name).length, arm: projectArm(name)}));
   if (src === "code") {
     const paths = [...new Set(own.map(dirPath))].sort(byName);
     return paths.map(path => ({key: path, label: lastPart(path) || "Code", title: path, count: own.filter(f => dirPath(f) === path).length, arm: dirArm(path)}));
@@ -364,16 +377,16 @@ export function normalizeCascade(files, want = {}) {
 // The selection that shows a file.
 export function cascadeOf(file) {
   const src = sectionOf(file);
-  return {src, mid: src === "workspaces" ? file.project : src === "code" ? dirPath(file) : file.group};
+  return {src, mid: src === "workspaces" || src === "other" ? file.project : src === "code" ? dirPath(file) : file.group};
 }
 
 export function cascadeColumns(files, sources, want) {
   const sel = normalizeCascade(files, want);
   const code = hasCode(sources);
-  const c1 = SECTION_ORDER.filter(s => s !== "code" || code).map(section => ({source: section, arm: SECTION_ARM[section], label: SECTION_LABEL[section], count: files.filter(f => sectionOf(f) === section).length}));
+  const c1 = SECTION_ORDER.filter(s => (s !== "code" || code) && (s !== "other" || files.some(f => sectionOf(f) === "other"))).map(section => ({source: section, arm: SECTION_ARM[section], label: SECTION_LABEL[section], count: files.filter(f => sectionOf(f) === section).length}));
   const items = midItems(files, sel.src);
-  const own = files.filter(f => sectionOf(f) === sel.src && (sel.src === "workspaces" ? f.project === sel.mid : sel.src === "code" ? dirPath(f) === sel.mid : f.group === sel.mid));
-  const third = sel.src === "workspaces" || sel.src === "code" ? groupFiles(own) : [{group: null, files: own.sort(byRel)}];
+  const own = files.filter(f => sectionOf(f) === sel.src && (sel.src === "workspaces" || sel.src === "other" ? f.project === sel.mid : sel.src === "code" ? dirPath(f) === sel.mid : f.group === sel.mid));
+  const third = sel.src === "workspaces" || sel.src === "other" || sel.src === "code" ? groupFiles(own) : [{group: null, files: own.sort(byRel)}];
   return {sel, c1, items, third, note: sourceNote(sel.src, sources, files.filter(f => sectionOf(f) === sel.src).length)};
 }
 

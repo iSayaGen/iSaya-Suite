@@ -3,11 +3,11 @@
 The log is JSON lines, appended to and rotated by the Terminal (format: its docs/events.md). This module remembers how far it
 has read and the newest `edit` time per Markdown file, so a new look at the log reads only what was added. The Terminal moves
 a full log into its archive and starts a new one, and a log can also be cut short: then the reading starts over, and what was
-learned stays, because an edit that happened stays true. The newest archive file is read at the first look and after a move, so a
+learned stays, because an edit that happened stays true. The archive is read at the first look and after a move, so a
 young log loses nothing. A last line without its line break is an append in progress and is left for the next read; a complete
 line that does not parse is skipped.
 
-No log, no Terminal or no projects yet gives an empty answer, and that is a calm state: everything then counts as the person's own.
+No log or no Terminal gives an empty answer, and that is a calm state: everything then counts as the person's own.
 Memory stays bounded: one number per Markdown file, at most MAX_FILES of them (the oldest go first).
 """
 import json
@@ -35,6 +35,7 @@ class Activity:
     def _reset(self, path):
         self._path = path
         self._edits = {}
+        self._names = {}  # path key -> the path as the log wrote it
         self._start()
 
     def _start(self):
@@ -50,22 +51,30 @@ class Activity:
         self._older()
 
     def _older(self):
-        """The newest file of the Terminal's archive: what a young log can not say yet."""
+        """The Terminal's archive: what the log can not say any more. Its files are only read here, once."""
         folder = os.path.join(os.path.dirname(self._path), ARCHIVE)
         try:
-            names = sorted(n for n in os.listdir(folder) if n.startswith("overflow-") and n.endswith(".jsonl"))
-            if names:
-                with open(os.path.join(folder, names[-1]), "rb") as f:
-                    for raw in f:
-                        if len(raw) <= MAX_LINE:
-                            self._line(raw)
+            names = sorted(n for n in os.listdir(folder) if n.endswith(".jsonl"))
         except OSError:
-            pass
+            return
+        for name in names:
+            try:
+                with open(os.path.join(folder, name), "rb") as f:
+                    for raw in f:
+                        if len(raw) <= MAX_LINE and b".md" in raw and b"edit" in raw:  # most lines: no need to parse them
+                            self._line(raw)
+            except OSError:
+                continue
 
     def last_edit(self, path_key):
         """Seconds since 1970 of the newest edit event for this file (an ids.path_key), or 0."""
         with self._lock:
             return self._edits.get(path_key, 0)
+
+    def paths(self):
+        """Every Markdown file an agent wrote or changed, as far as the log and its archive go."""
+        with self._lock:
+            return list(self._names.values())
 
     def refresh(self, path):
         """Reads what was added to the log at `path`. True when there is a log to read; None or a missing file gives False."""
@@ -133,9 +142,11 @@ class Activity:
         if not isinstance(file, str) or not file.lower().endswith(".md") or isinstance(ts, bool) or not isinstance(ts, (int, float)) or not math.isfinite(ts):
             return
         k = key(file)
+        self._names.setdefault(k, file)
         if ts > self._edits.get(k, 0):
             self._edits[k] = ts
             self.version += 1
             if len(self._edits) > MAX_FILES:
                 for old in sorted(self._edits, key=self._edits.get)[:MAX_FILES // 10]:
                     del self._edits[old]
+                    self._names.pop(old, None)

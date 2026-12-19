@@ -63,7 +63,7 @@ def _choices(app, snapshot):
 
 
 def _project_source(snapshot, name):
-    projects = [s for s in snapshot.sources if s["source"] == "project"]
+    projects = [s for s in snapshot.sources if s["source"] == "project" and not s.get("other")]
     return next((s for s in projects if s["name"] == name), None) or next((s for s in projects if s["name"].casefold() == name.casefold()), None)
 
 
@@ -105,6 +105,8 @@ def _cross_place(app, snapshot, reason):
 def place(app, snapshot, row):
     """Where a session on this file starts."""
     name = row["name"]
+    if row.get("section") == "other":
+        return _cross_place(app, snapshot, f"{name} lies in {row['project']}, which belongs to no project")
     if row["source"] == "project":
         source = _project_source(snapshot, row["project"])
         if source is None:

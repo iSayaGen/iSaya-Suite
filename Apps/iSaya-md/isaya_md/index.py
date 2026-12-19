@@ -12,7 +12,7 @@ import time
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
-from . import access, classify, links, markdown
+from . import access, classify, elsewhere, links, markdown
 from .ignored import Ignored, repo_top
 from isaya_core.ids import file_id, path_key as key
 from isaya_core.places import PlacesError, data_folder, is_inside
@@ -62,6 +62,7 @@ class Snapshot:
     by_key: dict = field(default_factory=dict)  # key(path) -> row
     sources: tuple = ()
     root_keys: tuple = ()  # every walked root, as written and as resolved
+    single_keys: frozenset = frozenset()  # files listed by themselves, without their folder (elsewhere.py)
     vault_keys: tuple = ()
     skip_dirs: frozenset = frozenset()
     projects: Projects = Projects("unknown")
@@ -80,8 +81,9 @@ def _keys(path):
 
 class Index:
     """Builds and refreshes the Snapshot of every file from the configured sources."""
-    def __init__(self, settings, terminal, clock=time.monotonic):
+    def __init__(self, settings, terminal, clock=time.monotonic, touched=lambda: ()):
         self.settings = settings
+        self.touched = touched  # the Markdown files agents wrote, wherever they are
         self.terminal = terminal
         self._clock = clock
         self._lock = threading.Lock()
@@ -132,7 +134,7 @@ class Index:
         return replace(snapshot, rev=self._rev)
 
     def _walk_all(self, projects):
-        """(listed rows, sources, walked roots, truncated). Each row: the walk's fields plus source."""
+        """(listed rows, sources, walked roots, files listed by themselves, truncated). Each row: the walk's fields plus source."""
         walk, folders, hist = self.terminal.core.walk, self.terminal.folders(), projects.hist
         limit = walk.MAX_FILES
         roots = walk.project_roots(projects.rows, hist, folders)
@@ -145,8 +147,8 @@ class Index:
         walked = list(roots)
         sheets = cheat_sheets()
         if sheets is not None and walk.walkable(sheets, hist, folders):
-            rows += [{**r, "source": "project"} for r in walk.list_files({str(sheets): SHEETS}, hist, folders, exts=EXTS)]
-            sources.append({"source": "project", "name": SHEETS, "roots": [str(sheets)]})
+            rows += [{**r, "source": "project", "other": True} for r in walk.list_files({str(sheets): SHEETS}, hist, folders, exts=EXTS)]
+            sources.append({"source": "project", "name": SHEETS, "roots": [str(sheets)], "other": True})
             walked.append(str(sheets))
         for kind, folder in (("workbench", self.settings.workbench), ("library", self.settings.library)):
             if folder is None:
@@ -175,7 +177,23 @@ class Index:
                 rows += [{**r, "source": "code", "project": None} for r in found]
                 walked += tops
                 entry["roots"] = tops
-        return rows, sources, walked, truncated
+        singles = self._elsewhere(walk, folders, hist, rows, sources, walked)
+        return rows, sources, walked, singles, truncated
+
+    def _elsewhere(self, walk, folders, hist, rows, sources, walked):
+        """Adds the section "Other folders" (elsewhere.py) to rows, sources and walked. Returns the files listed by themselves."""
+        roots = {k for r in walked for k in _keys(r)}
+        singles = []
+        for p in elsewhere.places(self.touched(), folders, hist, lambda k: any(access.inside(k, r) for r in roots), walk.SKIP_DIRS):
+            if p.files:
+                found = [{"path": f, "root": p.root, "project": p.name} for f in p.files]
+                singles += p.files
+            else:
+                found = walk.list_files({p.root: p.name}, hist, folders, exts=EXTS)
+                walked.append(p.root)
+            rows += [{**r, "source": "project", "other": True} for r in found]
+            sources.append({"source": "project", "name": p.name, "roots": [p.root], "other": True})
+        return singles
 
     @staticmethod
     def _unique(rows):
@@ -214,7 +232,7 @@ class Index:
             place = self.terminal.where(root, self.settings.workspaces_root)
             wheres[root] = (place, classify.repo_name(root) if place == "repo" else None)
         place, repo = wheres[root]
-        section, parts = self._section(row["source"], root)
+        section, parts = ("other", None) if row.get("other") else self._section(row["source"], root)
         return {"id": file_id(path), "path": path, "name": name, "rel": rel, "source": row["source"], "project": row["project"],
                 "root": root, "where": place, "repo": repo, "section": section, "dir": parts, "group": classify.group(rel),
                 "mtime": st.st_mtime, "size": st.st_size, **self._parsed(k, row, st, stem), "backlinks": [], "mentioned_by": [],
@@ -262,10 +280,10 @@ class Index:
 
     def _build(self):
         projects = self.terminal.projects()
-        rows, sources, walked, truncated = self._walk_all(projects)
+        rows, sources, walked, singles, truncated = self._walk_all(projects)
         hist = projects.hist
         base = Snapshot(root_keys=tuple(sorted({k for r in walked for k in _keys(r)}, key=len, reverse=True)),
-                        vault_keys=tuple(_keys(hist)) if hist else (),
+                        single_keys=frozenset(k for f in singles for k in _keys(f)), vault_keys=tuple(_keys(hist)) if hist else (),
                         skip_dirs=frozenset(x.lower() for x in self.terminal.core.walk.SKIP_DIRS))
         files, stamps, wheres = [], [], {}
         for k, row in sorted(self._unique(rows).items()):
@@ -284,5 +302,5 @@ class Index:
         by_key = {f.pop("_key"): f for f in files}
         for source in sources:
             source["count"] = sum(1 for f in files if f["source"] == source["source"] and (f["root"] in source["roots"]))
-        return self._publish(Snapshot(files=tuple(files), by_key=by_key, sources=tuple(sources), root_keys=base.root_keys,
+        return self._publish(Snapshot(files=tuple(files), by_key=by_key, sources=tuple(sources), root_keys=base.root_keys, single_keys=base.single_keys,
                                       vault_keys=base.vault_keys, skip_dirs=base.skip_dirs, projects=projects, truncated=truncated), stamps)

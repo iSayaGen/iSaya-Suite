@@ -140,7 +140,7 @@ def _simple_home(kind, label, folder, snapshot):
 def _decision_homes(settings, terminal, snapshot):
     homes = []
     for source in snapshot.sources:
-        if source["source"] != "project":
+        if source["source"] != "project" or source.get("other"):
             continue
         roots = [Path(r) for r in source["roots"] if Path(r).is_dir()]
         placed = [(r, terminal.where(os.fspath(r), settings.workspaces_root)) for r in roots]
@@ -168,7 +168,7 @@ def ideas(settings, snapshot):
     """The groups of the Later inbox, by key: a project's workspace (or its first folder), the cross-project workspace if one is set, none.
     `value` is what the Terminal's /note passes as the project: a folder, or "" for General."""
     out = []
-    for source in sorted((s for s in snapshot.sources if s["source"] == "project"), key=lambda s: s["name"].lower()):
+    for source in sorted((s for s in snapshot.sources if s["source"] == "project" and not s.get("other")), key=lambda s: s["name"].lower()):
         roots = source["roots"]
         place = next((r for r in roots if settings.workspaces_root and access.inside(key(r), key(settings.workspaces_root))), roots[0] if roots else "")
         out.append({"key": f"idea-{file_id(source['name'])}", "label": source["name"], "project": source["name"], "value": os.fspath(place)})

@@ -95,7 +95,7 @@ def test_a_replaced_log_of_the_same_or_bigger_size_is_read_from_its_start(tmp_pa
     assert act.last_edit(key(b)) == 9 and act.last_edit(key(a)) == 1
 
 
-def test_the_newest_archive_file_is_read_at_the_first_look(tmp_path):
+def test_the_whole_archive_is_read_at_the_first_look(tmp_path):
     a, b = str(tmp_path / "a.md"), str(tmp_path / "b.md")
     folder = tmp_path / activity.ARCHIVE
     folder.mkdir()
@@ -105,7 +105,8 @@ def test_the_newest_archive_file_is_read_at_the_first_look(tmp_path):
     p = log(tmp_path, line(a, 2))
     act = activity.Activity()
     assert act.refresh(p) is True
-    assert act.last_edit(key(a)) == 5 and act.last_edit(key(b)) == 0
+    assert act.last_edit(key(a)) == 5 and act.last_edit(key(b)) == 3
+    assert sorted(act.paths()) == [a, b]
 
 
 def test_lines_not_read_yet_are_found_in_the_archive_after_a_move(tmp_path):

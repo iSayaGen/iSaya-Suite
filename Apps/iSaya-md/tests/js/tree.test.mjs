@@ -15,6 +15,18 @@ const file = (over = {}) => ({
   mtime: at(5), title: "T", props: {}, hidden: false, ...over,
 });
 
+test("other folders are a section of their own, one node per place, and only when there are some", () => {
+  const files = [file(), file({project: "profile", section: "other", name: "AGENTS.md", rel: "AGENTS.md"}), file({project: "Agent setup", section: "other", group: "Other", name: "SKILL.md", rel: "skills/a/SKILL.md"})];
+  const other = buildSimple(files, []).find(n => n.source === "other");
+  assert.deepEqual([other.label, other.count, other.children.map(c => [c.label, c.arm, c.count])], ["Other folders", 2, [["Agent setup", "proj:Agent setup", 1], ["profile", "proj:profile", 1]]]);
+  assert.deepEqual(keysTo(buildSimple(files, []), files[1].id).slice(0, 2), ["sec:other", "other:profile"]);
+  assert.equal(whereLabel(files[1]), "profile");
+  assert.deepEqual(cascadeOf(files[1]), {src: "other", mid: "profile"});
+  assert.deepEqual(cascadeColumns(files, [], {src: "other", mid: "profile"}).third.map(g => g.files.length), [1]);
+  assert.equal(buildSimple([file()], []).some(n => n.source === "other"), false);
+  assert.equal(cascadeColumns([file()], [], {}).c1.some(x => x.source === "other"), false);
+});
+
 test("time buckets follow the local calendar, not 24-hour spans", () => {
   assert.equal(timeBucket(at(5, 0, 0), NOW), "today");
   assert.equal(timeBucket(at(4, 23, 59), NOW), "yesterday");

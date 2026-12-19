@@ -20,9 +20,9 @@ import {note} from "./ui.js";
 export {addQuickEntry} from "./quickopen.js";
 
 const STORE_KEY = "isaya-md-tree";
-const FILTERS = ["all", "code", "workspaces", "workbench", "library"];
+const FILTERS = ["all", "code", "workspaces", "workbench", "library", "other"];
 const MARK_KEYS = ["file", "arm", "query", "lens", "peek"];
-const DEFAULT_OPEN = ["sec:code", "sec:workspaces", "src:workbench", "src:library"];
+const DEFAULT_OPEN = ["sec:code", "sec:workspaces", "src:workbench", "src:library", "sec:other"];
 const FOLD_VERSION = 2; // fold keys changed with the Code and Workspaces sections (decision 0021): older folds are dropped once
 const CLOCK_MS = 60000;
 
@@ -97,7 +97,7 @@ function draw() {
     const more = [...(text ? keysForFiles(nodes, x => matches(x, text)) : []), ...(peeked ? keysTo(nodes, peeked.id) || [] : [])];
     // a hit or a peeked file never hides in a closed folder or group, but nothing stays open because of it
     if (openKeys(open, shut, more)) S.transient = true;
-    parts.push(simpleView({nodes, open, shut, filter: S.filter, code: hasCode(store.sources), hiddenCount: store.files.filter(x => x.hidden).length, showHidden: store.showHidden}));
+    parts.push(simpleView({nodes, open, shut, filter: S.filter, code: hasCode(store.sources), other: files.some(x => x.section === "other"), hiddenCount: store.files.filter(x => x.hidden).length, showHidden: store.showHidden}));
   } else if (view === "cascade") {
     const want = peeked ? cascadeOf(peeked) : S.want;
     if (peeked) {

@@ -1,19 +1,19 @@
 // What a search hits and which files an arm holds: one rule, shared by the Tree and the Map, so they always light the same files.
 //
 // Arm ids: src:projects, src:workbench, src:library, src:code, proj:<name>, group:<scope>:<group>; and the Tree's sections:
-// sec:code, sec:workspaces, dir:<folder path in Code>, ws:<project>.
+// sec:code, sec:workspaces, sec:other, dir:<folder path in Code>, ws:<project>.
 // A group scope is the project's name; Workbench, Library and Code files have no project, so theirs is @workbench, @library or
 // @code (a project can never be confused with them). Two scopes keep a group inside one section of the Tree: @dir/<path> (the
 // Code files of exactly that folder) and @ws/<project> (that project's files in Workspaces).
 // A Code file's `dir` is the folder names from the Code folder down to its root; a folder arm lights everything below it.
 const SOURCES = {"src:projects": "project", "src:workbench": "workbench", "src:library": "library", "src:code": "code"};
 const SOURCE_NAMES = {"src:projects": "Projects", "src:workbench": "Workbench", "src:library": "Library", "src:code": "Code",
-  "sec:code": "Code", "sec:workspaces": "Workspaces"};
+  "sec:code": "Code", "sec:workspaces": "Workspaces", "sec:other": "Other folders"};
 const SCOPE_NAMES = {"@workbench": "Workbench", "@library": "Library", "@code": "Code"};
 
 export const groupScope = file => file.project ?? `@${file.source}`;
 
-// code, workspaces, workbench or library: the Tree section a file shows in. A project file from a server that sends no
+// code, workspaces, workbench, library or other: the Tree section a file shows in. A project file from a server that sends no
 // section counts as Workspaces (code folders next to their workspaces, as before the Code folder).
 export const sectionOf = file => file.section || (file.source === "project" ? "workspaces" : file.source);
 export const dirPath = file => (file.dir || []).join("/");

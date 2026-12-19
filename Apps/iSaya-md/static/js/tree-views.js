@@ -95,12 +95,12 @@ function simpleNode(node, open, shut, out) {
   }
 }
 
-// ctx: {nodes, open, shut, filter, code (a Code folder is set), hiddenCount, showHidden}
+// ctx: {nodes, open, shut, filter, code (a Code folder is set), other (there are other folders), hiddenCount, showHidden}
 export function simpleView(ctx) {
   const frag = document.createDocumentFragment();
   const chips = el("div", "fchips");
-  for (const [value, label] of [["all", "All"], ["code", "Code"], ["workspaces", "Workspaces"], ["workbench", "Workbench"], ["library", "Library"]]) {
-    if (value === "code" && !ctx.code) continue;
+  for (const [value, label] of [["all", "All"], ["code", "Code"], ["workspaces", "Workspaces"], ["workbench", "Workbench"], ["library", "Library"], ["other", "Other folders"]]) {
+    if (value === "code" && !ctx.code || value === "other" && !ctx.other) continue;
     chips.append(el("button", ctx.filter === value ? "fchip on" : "fchip", label, {"data-filter": value, type: "button"}));
   }
   if (ctx.hiddenCount) {
@@ -136,7 +136,7 @@ export function cascadeView(ctx) {
     b.prepend(dot(s.source));
     col1.append(b);
   }
-  col2.append(el("div", "ch", sel.src === "workspaces" ? "Projects" : sel.src === "code" ? "Folders" : "Groups"));
+  col2.append(el("div", "ch", sel.src === "workspaces" ? "Projects" : sel.src === "code" || sel.src === "other" ? "Folders" : "Groups"));
   for (const item of items) {
     const attrs = {"data-cmid": item.key};
     if (item.arm) attrs["data-arm"] = item.arm;

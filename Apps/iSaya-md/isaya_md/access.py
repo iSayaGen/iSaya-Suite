@@ -1,7 +1,8 @@
 """Who may touch what. Every read, save and stat goes through check(); images go through check_asset().
 
 A file is allowed only if the path it is asked by is exactly a listed path, and the place it really lives (links and
-junctions followed) is still inside a walked root, outside the vault, and not in a folder the walk would skip.
+junctions followed) is still inside a walked root, outside the vault, and not in a folder the walk would skip. The one exception is a
+file that is listed by itself (elsewhere.py): exactly that file is allowed, never its folder.
 
 Refused always gives the same answer, whether or not the file exists. Callers use the listed row and the returned real
 path, never the string they were sent.
@@ -36,6 +37,8 @@ def safe_place(path, snapshot, suffixes):
     k = key(path)
     if os.path.splitext(k)[1].lower() not in suffixes or any(inside(k, v) for v in snapshot.vault_keys):
         return False
+    if k in snapshot.single_keys:  # listed by itself (elsewhere.py): that file, and nothing beside it
+        return True
     for root in snapshot.root_keys:
         if inside(k, root):
             folders = SEPARATOR.split(k[len(root):].strip("\\/"))[:-1]
