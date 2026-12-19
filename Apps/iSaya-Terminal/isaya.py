@@ -135,7 +135,7 @@ def make_folders(dry):
             print(f"{LABEL[what]:<14} {action}: {p}" + (f" ({note})" if note else ""))
 
 
-# ---------- the vault question (opt-in, decision 0006) ----------
+# ---------- the vault question (asked, yes suggested: decision 0025) ----------
 def ask(prompt):
     """One line from you (the tests replace this)."""
     return input(prompt)
@@ -200,16 +200,20 @@ def read_local(f):
     return data
 
 
-def save_vault(p, settings, f):
-    """Add "vault" to local.json (every other key kept, old file kept as .bak), then make the vault's folders."""
+def set_vault(p, settings, f):
+    """Add "vault" to local.json (every other key kept, old file kept as .bak), then make the vault's folders. Returns open_vault()'s answer;
+    OSError when local.json could not be written. The dashboard's Turn on button uses it too."""
     from isaya_terminal import vaultlib
-    settings = dict(settings, vault=str(p))
+    vaultlib.write_atomic(f, json.dumps(dict(settings, vault=str(p)), indent=2, ensure_ascii=False) + "\n")
+    return paths.open_vault()
+
+
+def save_vault(p, settings, f):
     try:
-        vaultlib.write_atomic(f, json.dumps(settings, indent=2, ensure_ascii=False) + "\n")
+        vp, why = set_vault(p, settings, f)
     except OSError as e:
         print(f"Vault          not set: {f} could not be written ({e.strerror or e}); the old file is unchanged.")
         return 1
-    vp, why = paths.open_vault()
     if vp is None:
         print(f"Vault          saved as \"vault\" in {f}, but: {why}")
         return 1
@@ -219,7 +223,7 @@ def save_vault(p, settings, f):
 
 def vault_step(dry, given):
     """Ask once per install whether to turn the vault on, while it is off. Returns an exit code."""
-    later = 'Turn it on later: run "python isaya.py install" in a terminal, or add --vault PATH.'
+    later = 'Turn it on later: at the end of the Sessions list in iSaya Terminal, or with "python isaya.py install".'
     if os.environ.get("ISAYA_VAULT"):
         vp = paths.vault_setting()
         why = paths.check_vault(vp) if vp else "ISAYA_VAULT is not an absolute path"
@@ -252,10 +256,11 @@ def vault_step(dry, given):
     if not interactive():
         print(f"Vault          off (no terminal to ask). {later}")
         return 0
-    print("Vault (optional): a private copy of every Claude session, kept outside the app folder.")
+    print("Vault: a private copy of every Claude session on this computer. Claude Code deletes its own after a while (30 days")
+    print("  for sessions of the command line). It takes about as much space again as Claude's own history.")
     print('  Search it with: python isaya.py vault search "some words". Nothing is copied while it is off.')
     try:
-        if ask("Turn the vault on? [y/N]: ").strip().lower() not in ("y", "yes"):
+        if ask("Turn the vault on? [Y/n]: ").strip().lower() not in ("", "y", "yes"):
             print(f"Vault          off. {later}")
             return 0
         for _ in range(3):

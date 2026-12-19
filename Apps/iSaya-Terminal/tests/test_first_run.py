@@ -1,6 +1,7 @@
 """First start (decisions 0006, 0016): the Terminal makes its data folders, never keeps data next to the code,
 and `isaya.py install` asks whether to turn the vault on. Every folder here is a temp folder."""
 import json
+import time
 import re
 import sys
 from pathlib import Path
@@ -146,10 +147,11 @@ def inst(tmp_path, monkeypatch):
     return SimpleNamespace(tmp=tmp_path, local=data / "local.json", default=default, answers=answers)
 
 
-def test_yes_and_enter_turn_the_vault_on_in_the_suggested_folder(inst):
+@pytest.mark.parametrize("first", ["y", ""])  # Enter alone means yes (decision 0025)
+def test_yes_and_enter_turn_the_vault_on_in_the_suggested_folder(inst, first):
     old = json.dumps({"core": "C:\\x\\isaya-core", "session_cwd": {"abc": "C:\\p"}}).encode()
     inst.local.write_bytes(old)
-    inst.answers[:] = ["y", ""]
+    inst.answers[:] = [first, ""]
     assert isaya.main(["install"]) == 0 and inst.answers == []
     saved = json.loads(inst.local.read_text(encoding="utf-8"))
     assert saved == {"core": "C:\\x\\isaya-core", "session_cwd": {"abc": "C:\\p"}, "vault": str(inst.default)}
@@ -157,8 +159,8 @@ def test_yes_and_enter_turn_the_vault_on_in_the_suggested_folder(inst):
     assert (inst.default / "store" / "raw").is_dir() and (inst.default / "README.md").is_file()
 
 
-@pytest.mark.parametrize("answers", [["n"], [""], [EOFError()], ["y", KeyboardInterrupt()]])
-def test_no_enter_or_end_of_input_keep_it_off(inst, answers, capsys):
+@pytest.mark.parametrize("answers", [["n"], ["nope"], [EOFError()], ["y", KeyboardInterrupt()]])
+def test_no_or_end_of_input_keep_it_off(inst, answers, capsys):
     inst.answers[:] = answers
     assert isaya.main(["install"]) == 0
     assert not inst.local.exists() and not inst.default.exists()
@@ -298,3 +300,37 @@ def test_status_says_when_the_folders_are_unknown(tmp_path, monkeypatch, capsys)
     assert isaya.main(["status"]) == 0
     out = capsys.readouterr().out
     assert "(unknown: APPDATA is not set)" in out and "(unknown: LOCALAPPDATA is not set)" in out
+
+
+# ---------- the Turn on button ----------
+@pytest.fixture
+def button(inst, monkeypatch):
+    import server
+    monkeypatch.setattr(server, "_home", {"asked": False, "path": None, "reason": ""})
+    copied = []
+    monkeypatch.setattr(server, "vault_round", lambda: copied.append(server.vault_home()[0]))
+    inst.server, inst.copied = server, copied
+    return inst
+
+
+def test_the_button_turns_the_vault_on(button):
+    button.local.write_text('{"usage_build_skills": ["x"]}', encoding="utf-8")
+    assert button.server.vault_offer() == {"on": False, "folder": str(button.default), "reason": ""}
+    assert button.server.turn_vault_on(str(button.default)) == (200, {"on": True})
+    assert json.loads(button.local.read_text(encoding="utf-8")) == {"usage_build_skills": ["x"], "vault": str(button.default)}
+    assert button.server.vault_home()[0] == button.default
+    for _ in range(100):
+        if button.copied:
+            break
+        time.sleep(0.01)
+    assert button.copied == [button.default]  # the first copy at once
+
+
+def test_the_button_keeps_the_installers_rules(button, monkeypatch):
+    for bad in ("", "relative", _app_folder(button.tmp), _git_tree(button.tmp), _full_folder(button.tmp)):
+        code, out = button.server.turn_vault_on(bad)
+        assert code == 400 and out["error"].startswith("Not this folder")
+    button.local.write_text("{broken", encoding="utf-8")
+    assert button.server.turn_vault_on(str(button.default))[0] == 503 and button.local.read_text(encoding="utf-8") == "{broken"
+    monkeypatch.setenv("ISAYA_VAULT", str(button.tmp / "other"))
+    assert button.server.turn_vault_on(str(button.default))[0] == 409 and not button.copied

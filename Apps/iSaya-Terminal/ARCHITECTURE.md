@@ -189,7 +189,7 @@ a restart: `%ProgramFiles%`, `%ProgramFiles(x86)%`, then `%LOCALAPPDATA%` (per-u
 run to the health list (no thumbnails).
 
 Before that it makes the data folders (`ensure_folders()`, see "Folders"). After it, while no vault is set (`ISAYA_VAULT`
-unset, no `"vault"` in `DATA\local.json`), it asks whether to turn the vault on (opt-in, default no) and where; the
+unset, no `"vault"` in `DATA\local.json`), it asks whether to turn the vault on (Enter means yes, decision 0025) and where; the
 suggested folder is `<home>\Vaults\iSaya-Vault`, where home is the private iSaya folder (isaya-core's `keys.home()`:
 `$ISAYA_ROOT`, else `"home"` in `device.json`), when the checks allow it; never next to the code. An answer is
 expanded like `vault_setting()` reads it and must be absolute, pass `check_vault()` and be a new or empty folder or an

@@ -127,7 +127,7 @@ Your data is never stored in the app folder.
 |---|---|---|
 | `%APPDATA%\iSaya` | event log, preview pins, previews inbox, your settings (`local.json`) | by `install` |
 | `%LOCALAPPDATA%\iSaya` | caches: the window's browser profile, thumbnails | by `install` |
-| the vault, for example `%USERPROFILE%\iSaya\Vaults\iSaya-Vault` (in your private folder) | a copy of every session | only if you turn it on |
+| the vault, for example `%USERPROFILE%\iSaya\Vaults\iSaya-Vault` (in your private folder) | a copy of every session | only when it is on |
 | `Data` in your private folder, for example `%USERPROFILE%\iSaya\Data` | Later notes, your name for the apps, your project list and session groups, your mods' cheat sheet and your settings, shared with other iSaya apps | by the setup ([iSaya Core](../../Libs/isaya-core/README.md)) |
 | in `%USERPROFILE%\.claude` | hooks in `settings.json`, the skills `/note` and `/isaya-cheatsheet`, the helper agent `isaya-cheatsheet`, two backups of `settings.json` (`*.isaya-install-bak`, `*.isaya-install-bak-last`) | by `install` |
 | `.venv` in the app folder | the music visualizer's packages | only if you set it up |

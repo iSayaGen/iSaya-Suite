@@ -71,7 +71,7 @@ function renderLeft(){
   const waiting = all.filter(s => status(s) === "waiting").length, title = waiting ? `(${waiting}) needs you · ${BASE_TITLE}` : BASE_TITLE;
   if (document.title !== title) document.title = title;
   const wide = isOpen("sessions");
-  if (!all.length) $("sessions").innerHTML = `<div class="empty">No sessions yet. Start your agent (for example Claude Code) in any folder: it shows up here within a few seconds, with its plan and progress.</div>` + pastLine();
+  if (!all.length) $("sessions").innerHTML = `<div class="empty">No sessions yet. Start your agent (for example Claude Code) in any folder: it shows up here within a few seconds, with its plan and progress.</div>` + pastLine() + vaultLine();
   // one group per project. Shown: sessions that are working / need you / pinned / selected; if none, the most recent one.
   // The rest fold behind "+ N more" (per project, sessGrpOpen). Expand shows every session, live ones first in "Now" (below).
   const live = s => ["working", "waiting"].includes(status(s)) || pins.has(s.id) || s.id === selected, groups = new Map();
@@ -87,7 +87,7 @@ function renderLeft(){
   if (hidden) olderHtml = `<div class="oldhead ${showOldSess ? "open" : ""}" id="oldSess" title="${showOldSess ? "Fold away" : "Show"} the sessions idle for more than 48 h">Older than 48 h<span>${hidden}</span><b>${showOldSess ? "▴ Fold" : "▸ Show"}</b></div>`
     + (showOldSess ? older.map(s => { const d = dayOf(s.last), line = d !== day ? `<div class="sday">${d}</div>` : ""; day = d; return line + sessCard(s, true); }).join("")
       + `<div class="oldlink" id="oldFold">▴ Fold older sessions</div>` : "");
-  olderHtml += pastLine();
+  olderHtml += pastLine() + vaultLine();
   // expanded: "Now" on top holds every session that works, needs you or finished in the last NOW_GRACE s, from all groups,
   // so a long group never pushes another group's live session out of sight. Steady order (group, then title), so cards do
   // not swap places while they work; the groups below hold the rest. Pinned / selected stay in their groups (no jump on click).
@@ -120,6 +120,7 @@ function renderLeft(){
   if (hidden) $("oldSess").onclick = foldOld;
   if ($("oldFold")) $("oldFold").onclick = foldOld;
   document.querySelector("#sessions [data-past]")?.addEventListener("click", openPast);
+  document.querySelector("#sessions [data-vault]")?.addEventListener("click", openVaultOn);
   document.querySelectorAll(".smore").forEach(m => m.onclick = () => { const g = m.dataset.g; sessGrpOpen.has(g) ? sessGrpOpen.delete(g) : sessGrpOpen.add(g); renderLeft(); });
   document.querySelectorAll(".sess").forEach(c => c.onclick = () => { selected = selected === c.dataset.id ? null : c.dataset.id; renderAll(); });
   document.querySelectorAll(".sess .pin").forEach(b => b.onclick = ev => { ev.stopPropagation(); const p = getPins(), id = b.dataset.pin; p.has(id) ? p.delete(id) : p.add(id);
@@ -281,6 +282,25 @@ function pastLine(){ const p = V?.past; if (!p) return "";
   if (p.phase === "later") return `<div class="oldlink" data-past="1">+ Add ${p.found ? pastN(p.found) : `${p.archived} archived session${p.archived === 1 ? "" : "s"}`} from before iSaya</div>`;
   if (p.phase === "reading") return `<div class="oldlink still">Reading older sessions: ${p.read}</div>`;
   return p.phase === "ready" ? `<div class="oldlink still">${pastN(p.read)} from before iSaya come in at the next start</div>` : ""; }
+// the session vault is off: one line at the end of the Sessions list, until it is on or a person says no
+const VAULT_NO = "isaya-vault-no";
+function vaultLine(){ let no = true; try { no = localStorage.getItem(VAULT_NO) === "1"; } catch {}
+  return no || V?.copies?.on !== false ? "" : `<div class="oldlink still">Keep a copy of every session <button class="btn" data-vault="1">Turn on</button></div>`; }
+function openVaultOn(){ const c = V.copies;
+  const w = popup("vaulton", "Keep a copy of every session", `<div class="nm-w"><div class="us-sum">Your agent deletes old sessions after a while. The vault keeps them, so you can still search them later.</div>
+    <div class="us-note">The copies stay on this computer, in the folder below. They hold whole conversations and take about as much space again as your agent's own history.</div>
+    <div class="us-note"><label for="vaIn">Folder</label></div><input id="vaIn" type="text" spellcheck="false" value="${esc(c.folder)}" placeholder="Full path of a new folder">
+    <div class="nm-err" id="vaErr" role="alert">${esc(c.reason)}</div>
+    <div class="sf-foot"><button class="btn" id="vaNo">No, hide this</button><button class="btn on" id="vaYes">Turn on</button></div></div>`);
+  const input = w.querySelector("#vaIn"), yes = w.querySelector("#vaYes"), err = w.querySelector("#vaErr");
+  input.onkeydown = ev => { if (ev.key !== "Escape") ev.stopPropagation(); if (ev.key === "Enter") yes.click(); };
+  w.querySelector("#vaNo").onclick = () => { try { localStorage.setItem(VAULT_NO, "1"); } catch {} closePopup(); renderLeft(); note("Turn it on later with: python isaya.py install", 5000); };
+  yes.onclick = async () => { yes.disabled = true;
+    try { const r = await isayaPost("/vault/on", {folder: input.value.trim()}), d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error || "That did not work");
+      V.copies = d; closePopup(); renderLeft(); note("On. The first copy is being made", 4000);
+    } catch (e) { err.textContent = e instanceof TypeError ? "The server is not answering." : e.message; yes.disabled = false; } };
+  yes.focus(); }
 function askPast(){ const p = V?.past;
   if (pastAsked || p?.phase !== "ask" || $("popwin") || !tourSeen() || document.hidden) return;
   pastAsked = true; openPast(); }

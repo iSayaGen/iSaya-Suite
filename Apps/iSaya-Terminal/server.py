@@ -445,6 +445,36 @@ def backup_nag(vp):
                              "run python isaya.py vault backup to see why")
 
 
+def vault_offer():
+    """What the page needs to offer the vault while it is off: {"on", "folder": the suggested one, "reason"}."""
+    vp, why = vault_home()
+    if vp is not None or "vault" not in PROVIDER.capabilities:
+        return {"on": True}
+    import isaya  # the installer's own rules for that folder; lazy: only while the vault is off
+    return {"on": False, "folder": str(isaya.default_vault() or ""), "reason": why if paths.vault_setting() else ""}
+
+
+def turn_vault_on(folder):
+    """The Turn on button -> (HTTP status, JSON body). The same checks and the same write as `isaya.py install`."""
+    import isaya
+    if os.environ.get("ISAYA_VAULT"):
+        return 409, {"error": "ISAYA_VAULT is set on this computer and decides the folder. Change it there."}
+    p, why = isaya.vault_answer(folder)
+    if p is None:
+        return 400, {"error": f"Not this folder: {why}."}
+    f = paths.DATA / "local.json"
+    try:
+        vp, why = isaya.set_vault(p, isaya.read_local(f), f)
+    except (OSError, ValueError) as e:
+        return 503, {"error": f"Not turned on: {e}"}
+    with _home_lock:
+        _home["asked"] = False  # ask again: every reader sees the vault from now on
+    if vp is None:
+        return 503, {"error": why}
+    threading.Thread(target=vault_round, daemon=True).start()  # the first copy now, not in ten minutes
+    return 200, vault_offer()
+
+
 def vault_loop():
     time.sleep(SWEEP_FIRST)
     while not LIFE.stopping:
@@ -1564,7 +1594,7 @@ class Handler(BaseHTTPRequestHandler):
         if url.path == "/projectfiles":
             return self.send_json({"files": with_source(project_files())})
         if url.path == "/vault":
-            return self.send_json({**with_cheats(vault()), "past": PAST.state() if PAST else None, "pending": pending, "busy": busy_sessions(), "modlog": mod_log})
+            return self.send_json({**with_cheats(vault()), "past": PAST.state() if PAST else None, "copies": vault_offer(), "pending": pending, "busy": busy_sessions(), "modlog": mod_log})
         if url.path == "/status":
             now = time.time()
             vp, why = vault_home()
@@ -1715,6 +1745,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({**got, "cheats": CHEATS.state()})
             except (StoreError, places.PlacesError, OSError) as e:
                 return self.send(503, json.dumps({"error": str(e)}).encode(), "application/json")
+        if url.path == "/vault/on":  # turn the session vault on in this folder
+            code, out = turn_vault_on(body["folder"] if isinstance(body.get("folder"), str) else "")
+            return self.send(code, json.dumps(out).encode(), "application/json")
         if url.path == "/past":  # sessions from before the install: the person's answer, or another folder to look in
             if not PAST:
                 return self.send(400, b"this harness has no older sessions", "text/plain")
