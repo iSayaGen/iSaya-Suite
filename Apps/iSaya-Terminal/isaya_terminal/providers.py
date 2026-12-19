@@ -17,6 +17,8 @@ hides the panels a provider does not offer.
               parse_transcript(path)                  one raw transcript -> turns for vault search (vault_search.py)
   cheatsheet  mods(), installed(), uninstall(id), knows(id, word), cheat_prepare(ids), cheat_note(ids), cheat_drafts(since), cheat_start(ids, folder)
                                             the mods' commands in the Mods panel (cheatsheet.py; only asked with this capability)
+  past        past_sessions(folder), past_events(file)   sessions from before the install, as events (pastsessions.py; only
+                                            asked with this capability)
 
 `build_skills`: names of skills whose work goes on after the person's next message (Token usage).
 

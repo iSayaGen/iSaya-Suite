@@ -54,6 +54,7 @@ from isaya_core.store import StoreError  # what a store that cannot be read or s
 from isaya_terminal import cheatsheet  # the mods' commands: your cheat sheet in the shared Data folder (docs/cheatsheet.md)
 from isaya_terminal import thumbs  # still pictures for HTML previews
 from isaya_terminal import projects_registry  # the project registry (projects.json in the shared data folder)
+from isaya_terminal import pastsessions  # sessions from before the install
 from isaya_terminal import groups_store  # the groups a person picked for sessions
 from isaya_terminal import grouping  # which group a session belongs to (shared with the Projects panel)
 from isaya_terminal import vault_backup  # vault: robocopy backup of store\ + its state for the Disk window and /status
@@ -1120,6 +1121,15 @@ def cheat_loop():
         time.sleep(5)
 
 
+def settled_sessions():
+    """The ids never offered as older sessions: what the log holds, and what was forgotten in the vault. Raises when that list is unreadable."""
+    vp, _ = vault_home()
+    return {*(all_sessions(wait=True) or {}), *(sid for _, sid in (vault_forget.read_tombstones(vp) if vp else ()))}
+
+
+PAST = pastsessions.Past(PROVIDER, paths.DATA, settled_sessions, LIFE.work, lambda: LIFE.stopping) if "past" in PROVIDER.capabilities else None
+
+
 def with_cheats(v):
     """The vault answer with the cheat sheet's commands on each mod. Read at every ask, so a new entry shows at once."""
     if not CHEATS:
@@ -1164,7 +1174,7 @@ def scan_vault():
             proj = (file_groups.get(e.get("session")) or {}).get("project")  # the session's project; None for scratch
             f = files.setdefault(e["file"], {"path": e["file"], "name": Path(e["file"]).name, "edits": 0, "project": proj})
             f["edits"] += 1
-            f["last"] = events_fmt.ts_of(e)
+            f["last"] = max(f.get("last", 0), events_fmt.ts_of(e))
     return {
         **cat, "projects": pl["projects"], "scratch": pl["scratch"], "memories": pl["memories"],
         "skills": cat["skills"] + pl["skills"],
@@ -1514,7 +1524,7 @@ class Handler(BaseHTTPRequestHandler):
             last_poll[q.get("app", ["main"])[0]] = time.time()
             LIFE.seen(q.get("page", [""])[0])
             events, total = read_events(since)
-            return self.send_json({"events": with_source(events), "next": total, "run": RUN})  # run: another one = a new token
+            return self.send_json({"events": with_source(events), "next": total, "run": RUN, "past": len(load_json(META, {}).get("past", []))})  # run: another one = a new token
         if url.path == "/audio":  # live frequency bands for the music visualizer (server-sent events)
             self.send_response(200)
             self.send_header("Content-Type", "text/event-stream")
@@ -1554,7 +1564,7 @@ class Handler(BaseHTTPRequestHandler):
         if url.path == "/projectfiles":
             return self.send_json({"files": with_source(project_files())})
         if url.path == "/vault":
-            return self.send_json({**with_cheats(vault()), "pending": pending, "busy": busy_sessions(), "modlog": mod_log})
+            return self.send_json({**with_cheats(vault()), "past": PAST.state() if PAST else None, "pending": pending, "busy": busy_sessions(), "modlog": mod_log})
         if url.path == "/status":
             now = time.time()
             vp, why = vault_home()
@@ -1705,6 +1715,22 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({**got, "cheats": CHEATS.state()})
             except (StoreError, places.PlacesError, OSError) as e:
                 return self.send(503, json.dumps({"error": str(e)}).encode(), "application/json")
+        if url.path == "/past":  # sessions from before the install: the person's answer, or another folder to look in
+            if not PAST:
+                return self.send(400, b"this harness has no older sessions", "text/plain")
+            folder = body.get("folder")
+            try:
+                if body.get("answer") in ("yes", "no"):
+                    PAST.decide(body["answer"] == "yes", folder if isinstance(folder, str) else None, body.get("archived") is True)
+                elif isinstance(folder, str):
+                    PAST.look(folder)
+                else:
+                    return self.send(400, b"bad answer", "text/plain")
+                return self.send_json(PAST.state())
+            except ValueError as e:  # no sessions in that folder: the sentence is meant for the person
+                return self.send(400, json.dumps({"error": str(e)}).encode(), "application/json")
+            except (StoreError, OSError) as e:
+                return self.send(503, json.dumps({"error": str(e)}).encode(), "application/json")
         if url.path == "/disk/open":  # open one of the Disk window's folders in Explorer (only paths from that list)
             p = str(body.get("path", ""))
             if any(p == i["path"] for i in _disk["items"]) and Path(p).is_dir():
@@ -1780,11 +1806,18 @@ def serve(port, with_window=False):
     vp, why = vault_home()  # makes store\ if the vault is set and allowed
     print(f"Vault {vp}" if vp else why)
     try:
+        n = pastsessions.merge(paths.DATA, LOG)  # before anything reads the log: it moves every event id
+        if n:
+            print(f"Sessions from before the install added: {n}")
+    except Exception as e:
+        health_add("server", f"older sessions: not added yet ({e.__class__.__name__}: {e}); tried again at the next start")
+    try:
         events_fmt.archive_old(LOG)  # under the event log's lock, the same path as a rotation (events.py)
     except Exception as e:
         print("archiving skipped:", e)
     load_pending()
     for work in (apply_loop, cheat_loop, vault_loop, *PROVIDER.background(LIFE.work),  # vault_loop does nothing when the vault is off
+                 *((PAST.start,) if PAST else ()),
                  build_index,  # the all-time session list, ready before the page asks
                  warm_up):  # what a page load asks for first, ready before it asks
         threading.Thread(target=work, daemon=True).start()

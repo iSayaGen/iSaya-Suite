@@ -207,6 +207,40 @@ def append(rec, log=None):
         return False
 
 
+def add_past(files, batch, log=None):
+    """Sessions from before the install (pastsessions.py): the lines of these files become one file of the archive. Only at server start,
+    before anything reads the log: meta.json grows by as many lines, so every event id moves up once. The file's name sorts before the
+    months, so whatever came later wins wherever the reading order decides. `batch` is noted in meta.json: the same one never comes in
+    twice. All or nothing; raises when it did not work. Returns the number of lines."""
+    log = log or LOG
+    with _locked(log):
+        archive = log.parent / ARCHIVE_NAME
+        archive.mkdir(parents=True, exist_ok=True)
+        out = archive / f"0-past-{batch}.jsonl"
+        if batch in _meta_plus(archive, 0).get("past", []):
+            return 0
+        tmp, n = archive / f"past.{os.getpid()}.tmp", 0
+        meta_tmp = None
+        try:
+            with open(tmp, "wb") as fh:
+                for f in files:
+                    raw = f.read_bytes()
+                    fh.write(raw)
+                    n += raw.count(b"\n")
+            m = _meta_plus(archive, n)
+            meta_tmp = _meta_tmp(archive, {**m, "past": [*m.get("past", []), batch]})
+            _replace(tmp, out)
+            try:
+                _replace(meta_tmp, archive / "meta.json")
+            except Exception:
+                _drop(out)
+                raise
+        except Exception:
+            _drop(tmp, meta_tmp)
+            raise
+        return n
+
+
 def archive_old(log=None, keep_days=KEEP_DAYS, now=None):
     """Move the log's leading lines older than keep_days into monthly files events-archive/YYYY-MM.jsonl (server start).
     A line that does not parse or has no time counts as old. Runs under the log's lock (raises StoreError when busy).

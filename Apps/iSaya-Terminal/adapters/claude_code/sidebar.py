@@ -32,6 +32,22 @@ def _sessions(root):
     return out
 
 
+def listed(claude_app_dir):
+    """{Claude Code session id: archived?} of every session the app lists, the earlier ids of one included; None when the app keeps no
+    list here (not installed). A session made in the app and missing here was deleted there. Never raises."""
+    root = Path(claude_app_dir or "") / "claude-code-sessions"
+    if not claude_app_dir or not root.is_dir():
+        return None
+    out = {}
+    for f in root.glob("*/*/local_*.json"):
+        d = _load(f)
+        if isinstance(d, dict):
+            for sid in (d.get("cliSessionId"), *(d.get("priorCliSessionIds") or ())):
+                if isinstance(sid, str) and sid:
+                    out[sid] = bool(d.get("isArchived"))
+    return out
+
+
 def read_groups(claude_app_dir):
     """{Claude Code session id: sidebar group name}. Never raises."""
     try:

@@ -127,6 +127,14 @@ Each provider declares `capabilities`; `/vault` sends them to the page, which hi
 | `groups` | `groups()` | the harness's own sidebar groups, read-only |
 | `vault` | `sweep_vault(vault, only_session=None)`, `parse_transcript(path)` | copier and search (see "The vault") |
 
+**Sessions from before the install** (`isaya_terminal/pastsessions.py`, decision 0024): at server start `Past.look` counts the transcripts of
+sessions nobody knows yet (which ones never count: the decision, `server.settled_sessions`, `past.sessions`). After one yes they are read in the background, one file per session in
+`DATA\past\`, with a rest after each; a restart goes on where it stopped. `merge` runs at the next server start, before anything reads the
+log: `events.add_past` makes them one file of the archive (`0-past-<batch>.jsonl`) and raises meta.json's count, which moves every event
+id once. That is why it never happens while the server runs; a page that stayed open sees `past` change in `/events` and loads again.
+The translation is the adapter's (`adapters/claude_code/past.py`: `hook.describe_tool`, `hook.ended`), so an old session holds what a
+new one holds, marked `imported`. `POST /past`: `{answer: "yes" | "no", archived?, folder?}` or `{folder}` to look in another `.claude` folder.
+
 **A mod's commands** (`isaya_terminal/cheatsheet.py`, decision 0022, format in `docs/cheatsheet.md`): the Mods panel shows the person's cheat
 sheet, `<data>\harness\<harness>\cheatsheet.md`. `cheat_loop` in the server calls `Keeper.tick()` every 5 s:
 

@@ -146,6 +146,13 @@ def asks(text):
     return bool(lines) and lines[-1].rstrip("*_` )").endswith("?")
 
 
+def ended(st, msg):
+    """Did this turn finish a task (decision 0018)? st: turn_end.plan_state; msg: the turn's last message."""
+    if not st["steps"] or not st["tools"] or st["wrapped"]:
+        return False
+    return bool(st["changed"] and not st["pending"]) or not asks(msg)
+
+
 def finished_turn(data, stop):
     """A `done` event when this turn finished a task (no wrap_up tool any more), else None (decision 0018):
     the session has a plan, this turn used tools and did not call wrap_up, and either no plan step is left pending
@@ -159,9 +166,7 @@ def finished_turn(data, stop):
         import turn_end  # here, not at the top: other events never pay for it, and its failure never drops them
         st = turn_end.plan_state(path)
         msg = data.get("last_assistant_message")
-        if not st["steps"] or not st["tools"] or st["wrapped"]:
-            return None
-        if not (st["changed"] and not st["pending"]) and asks(msg):
+        if not ended(st, msg):
             return None
         recap = recap_of(msg) or "Task finished"
         return {**stop, "kind": "done", "summary": short(recap, 300), "recap": recap}

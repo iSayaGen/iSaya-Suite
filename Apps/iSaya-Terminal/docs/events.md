@@ -45,6 +45,7 @@ Optional, depending on `kind`:
 | `start` | int \| null | plan | Step (1-based) to start |
 | `recap` | string | done | Full recap of the finished task |
 | `sub` | bool | any | Done by a helper agent, not the main session; never wakes an idle session |
+| `imported` | bool | any | Made later from the harness's own records (a session from before the install), not sent live |
 | `event` | string | any | The harness's own event name (debug info, e.g. `PostToolUse`) |
 | `tool` | string | any | The harness's own tool name (debug info, e.g. `Write`) |
 

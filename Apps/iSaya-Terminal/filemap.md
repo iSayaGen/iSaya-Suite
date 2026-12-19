@@ -61,6 +61,8 @@
 - `adapters/replay/replay.py` — demo adapter: plays a recorded session into an event log.
 - `adapters/replay/demo.jsonl` — the recorded demo session.
 - `adapters/replay/demo-project/` — the demo's example project (`index.html`, `notes.md`).
+- `adapters/claude_code/past.py` — transcripts from before the install as events, through the hook's own translation.
+- `isaya_terminal/pastsessions.py` — asks once, reads older sessions in the background and adds them at the next start (decision 0024).
 - `docs/cheatsheet.md` — the cheat sheet's format, and what a section is made from.
 - `docs/events.md` — the event format v0: the contract between adapters and core.
 - `docs/design-state.md` — design state v1: the contract other iSaya apps follow.

@@ -413,7 +413,7 @@ addEventListener("keydown", ev => { if (ev.key === "Escape") toggleColorPop(fals
 /* ---------- loop ---------- */
 // The server counts the open pages by this id and stops with the last one, so a closing page says goodbye. keepalive lets the
 // request outlive the page; a reload is a new page that reports at once. It also says where the window is: the next one opens there.
-const PAGE = crypto.randomUUID(); let serverRun = "";
+const PAGE = crypto.randomUUID(); let serverRun = "", pastRun = 0;
 addEventListener("pagehide", () => {
   const place = {x: screenX, y: screenY, w: outerWidth, h: outerHeight, screen: {w: screen.width, h: screen.height}};
   isayaPost("/api/bye", {page: PAGE, place}, {keepalive: true}).catch(() => {}); });
@@ -422,7 +422,8 @@ async function newToken(){ const m = (await (await fetch("/")).text()).match(/na
 async function poll(){
   try {
     const d = await (await fetch("/events?since=" + next + "&app=main&page=" + PAGE)).json();
-    if (serverRun && d.run !== serverRun) await newToken(); serverRun = d.run; // the server was replaced: its POSTs need its own token
+    if (serverRun && d.run !== serverRun && d.past !== pastRun) return location.reload(); // older sessions came in: every event has a new id
+    pastRun = d.past; if (serverRun && d.run !== serverRun) await newToken(); serverRun = d.run; // the server was replaced: its POSTs need its own token
     if (firstLoad) dropEarlySessions(); // the placeholders from /sessions give way to the real sessions
     d.events.forEach(e => { events.push(e); ingest(e); });
     if (events.length > 4000) events = events.slice(-3000);
@@ -439,7 +440,7 @@ let vaultBusy = false;
 // previews from months that were moved to events-archive/ stay visible
 fetch("/archived-previews").then(r => r.json()).then(d => { for (const e of d.events) if (!previews.has(e.preview)) previews.set(e.preview, e); renderRight(); }).catch(() => {});async function loadVault(){
   if (vaultBusy) return; vaultBusy = true;
-  try { V = await (await fetch("/vault")).json(); applyCaps(); buildNodes(); renderVault(); renderStatus(); askCheats(); } catch {} finally { vaultBusy = false; }
+  try { V = await (await fetch("/vault")).json(); applyCaps(); buildNodes(); renderVault(); renderStatus(); askPast(); askCheats(); } catch {} finally { vaultBusy = false; }
 }
 // panels and buttons the harness cannot fill are hidden (V.caps from the server's provider, see providers.py)
 function applyCaps(){

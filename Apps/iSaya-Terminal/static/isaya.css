@@ -115,6 +115,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.45 var(--sans);o
 .tr-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:16px} .tr-foot .bar{width:88px;margin:0 auto 0 0}
 @media (max-width:480px){.tr-duo{grid-template-columns:1fr}}
 .nm-w .btn:disabled{opacity:.35;cursor:default;border-color:var(--line2);color:var(--ink)}
+.pa-arch{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:13px;cursor:pointer} .pa-arch[hidden]{display:none} .nm-w .pa-arch input{width:auto;accent-color:var(--accent)}
 .nm-err{min-height:16px;margin-top:8px;font:11px var(--mono);color:var(--ink)}
 .title .by{font:11px var(--mono);letter-spacing:.2em;color:var(--muted);text-transform:uppercase;margin-top:2px}
 .title .tools{display:flex;gap:14px;justify-content:center;margin-top:8px}
@@ -320,7 +321,7 @@ dialog pre{background:var(--bg);overflow:auto;padding:14px;white-space:pre-wrap;
 #grpPick .gp-new{width:100%;box-sizing:border-box;margin-top:8px;background:var(--panel2);border:1px solid var(--line2);border-radius:6px;color:var(--ink);font:12px var(--mono);padding:5px 8px}
 #grpPick .gp-new:focus{outline:none;border-color:var(--accent)}
 #grpPick .gp-sep{height:1px;background:var(--line);margin:10px 0 6px}
-.oldlink{font:11px var(--mono);color:var(--muted);padding:8px 0;cursor:pointer;text-align:center} .oldlink:hover{color:var(--accent)}
+.oldlink{font:11px var(--mono);color:var(--muted);padding:8px 0;cursor:pointer;text-align:center} .oldlink:hover{color:var(--accent)} .oldlink.still{cursor:default} .oldlink.still:hover{color:var(--muted)}
 /* Sessions: the older-than-48 h list. Its bar sticks to the top of the panel while open, so Fold is always one click away */
 .oldhead{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:6px;margin:12px 0 8px;padding:6px 10px;cursor:pointer;
   font:10px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:6px}

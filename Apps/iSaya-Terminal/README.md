@@ -32,6 +32,7 @@ around an animated 3D design. It is not tied to one agent: an adapter for Claude
 - **Skills, mods and token usage:** what is installed, which sessions cost the most, whether a prompt cache is still warm.
 - **A cheat sheet that writes itself:** every command of your mods, each variation with a short explanation. One yes, and new mods are
   added by a small helper in the next session you start. Your own changes always stay.
+- **Your older sessions too:** on the first start it offers to add the sessions you had before the install. Read on your computer, no AI.
 - **Session vault** (optional): keeps a copy of every session, searchable and backed up.
 - **Your name on it:** "Nova Terminal" instead of "iSaya Terminal", in every iSaya app. Click the name at the top to change it.
 - **Designs:** particle spheres, 3D space and Matrix-style letter worlds that grow with your work and can move with your music.

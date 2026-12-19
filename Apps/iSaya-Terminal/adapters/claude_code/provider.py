@@ -13,6 +13,7 @@ pushes events). The core server only talks to this through the methods below (se
   disk_rows()          what Claude keeps on the drive (Disk window)
   background()         loops to run in the server (the /watch library sweep)
   sweep_vault(v, id)   copy the sessions into the vault (vault_copy.py); returns the report
+  past_sessions(folder), past_events(file)   sessions from before the install, as events (past.py)
   parse_transcript(p)  one raw transcript -> turns: prompts and replies only (transcript.py), for vault search
 """
 import json
@@ -80,7 +81,7 @@ def first_cwd(path):
 
 class ClaudeCodeProvider:
     name = "claude-code"
-    capabilities = frozenset({"projects", "skills", "mods", "memories", "titles", "usage", "groups", "vault", "cheatsheet"})
+    capabilities = frozenset({"projects", "skills", "mods", "memories", "titles", "usage", "groups", "vault", "cheatsheet", "past"})
     build_skills = ("isaya-appbuilder",)  # skills whose work goes on after the next message (Token usage); local.json adds more
 
     def __init__(self, claude, project_name, remap=None, app_dir=None):
@@ -290,6 +291,15 @@ class ClaudeCodeProvider:
     def parse_transcript(self, path):
         import transcript  # lazy: only searches pay for it
         return transcript.parse(path)
+
+    # ---------- sessions from before the install (isaya_terminal/pastsessions.py) ----------
+    def past_sessions(self, folder=None):
+        import past  # lazy: only asked at server start
+        return past.sessions(self.claude, folder, None if folder else sidebar.listed(self.app_dir))  # another folder: another computer's app
+
+    def past_events(self, file):
+        import past
+        return past.events_of(file)
 
     # ---------- disk + background work ----------
     def disk_rows(self):

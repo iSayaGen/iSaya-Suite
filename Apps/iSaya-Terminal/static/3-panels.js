@@ -71,7 +71,7 @@ function renderLeft(){
   const waiting = all.filter(s => status(s) === "waiting").length, title = waiting ? `(${waiting}) needs you · ${BASE_TITLE}` : BASE_TITLE;
   if (document.title !== title) document.title = title;
   const wide = isOpen("sessions");
-  if (!all.length) $("sessions").innerHTML = `<div class="empty">No sessions yet. Start your agent (for example Claude Code) in any folder: it shows up here within a few seconds, with its plan and progress.</div>`;
+  if (!all.length) $("sessions").innerHTML = `<div class="empty">No sessions yet. Start your agent (for example Claude Code) in any folder: it shows up here within a few seconds, with its plan and progress.</div>` + pastLine();
   // one group per project. Shown: sessions that are working / need you / pinned / selected; if none, the most recent one.
   // The rest fold behind "+ N more" (per project, sessGrpOpen). Expand shows every session, live ones first in "Now" (below).
   const live = s => ["working", "waiting"].includes(status(s)) || pins.has(s.id) || s.id === selected, groups = new Map();
@@ -87,6 +87,7 @@ function renderLeft(){
   if (hidden) olderHtml = `<div class="oldhead ${showOldSess ? "open" : ""}" id="oldSess" title="${showOldSess ? "Fold away" : "Show"} the sessions idle for more than 48 h">Older than 48 h<span>${hidden}</span><b>${showOldSess ? "▴ Fold" : "▸ Show"}</b></div>`
     + (showOldSess ? older.map(s => { const d = dayOf(s.last), line = d !== day ? `<div class="sday">${d}</div>` : ""; day = d; return line + sessCard(s, true); }).join("")
       + `<div class="oldlink" id="oldFold">▴ Fold older sessions</div>` : "");
+  olderHtml += pastLine();
   // expanded: "Now" on top holds every session that works, needs you or finished in the last NOW_GRACE s, from all groups,
   // so a long group never pushes another group's live session out of sight. Steady order (group, then title), so cards do
   // not swap places while they work; the groups below hold the rest. Pinned / selected stay in their groups (no jump on click).
@@ -118,6 +119,7 @@ function renderLeft(){
   const foldOld = () => { showOldSess = !showOldSess; renderLeft(); if (!showOldSess) $("oldSess")?.scrollIntoView({block: "nearest"}); };
   if (hidden) $("oldSess").onclick = foldOld;
   if ($("oldFold")) $("oldFold").onclick = foldOld;
+  document.querySelector("#sessions [data-past]")?.addEventListener("click", openPast);
   document.querySelectorAll(".smore").forEach(m => m.onclick = () => { const g = m.dataset.g; sessGrpOpen.has(g) ? sessGrpOpen.delete(g) : sessGrpOpen.add(g); renderLeft(); });
   document.querySelectorAll(".sess").forEach(c => c.onclick = () => { selected = selected === c.dataset.id ? null : c.dataset.id; renderAll(); });
   document.querySelectorAll(".sess .pin").forEach(b => b.onclick = ev => { ev.stopPropagation(); const p = getPins(), id = b.dataset.pin; p.has(id) ? p.delete(id) : p.add(id);
@@ -272,6 +274,40 @@ async function cheatDo(body){
     else if (d.pid) openPreview({url: "/file?id=" + encodeURIComponent(d.pid), ext: "md", name: d.name, pid: d.pid}); // to change it: "Open in iSaya md" there
     renderVault();
   } catch { note("Server not reachable"); } }
+// sessions from before the install (server: pastsessions.py): one popup, then a line at the end of the Sessions list
+let pastAsked = false;
+const pastN = n => `${n} session${n === 1 ? "" : "s"}`;
+function pastLine(){ const p = V?.past; if (!p) return "";
+  if (p.phase === "later") return `<div class="oldlink" data-past="1">+ Add ${p.found ? pastN(p.found) : `${p.archived} archived session${p.archived === 1 ? "" : "s"}`} from before iSaya</div>`;
+  if (p.phase === "reading") return `<div class="oldlink still">Reading older sessions: ${p.read}</div>`;
+  return p.phase === "ready" ? `<div class="oldlink still">${pastN(p.read)} from before iSaya come in at the next start</div>` : ""; }
+function askPast(){ const p = V?.past;
+  if (pastAsked || p?.phase !== "ask" || $("popwin") || !tourSeen() || document.hidden) return;
+  pastAsked = true; openPast(); }
+function openPast(){ const p = V.past;
+  const w = popup("past", "Your older sessions", `<div class="nm-w"><div class="us-sum" id="paN"></div>
+    <div class="us-note">iSaya reads them on this computer, slowly in the background. No AI, no tokens. It keeps what it keeps of new sessions: prompts, commands, file names and finished tasks, never file contents. They show up the next time you open iSaya Terminal.</div>
+    <label class="pa-arch" id="paArch"><input type="checkbox" id="paA"><span></span></label>
+    <div class="us-note"><label for="paIn">Are there more in another folder?</label></div><input id="paIn" type="text" spellcheck="false" placeholder="Full path of a .claude folder">
+    <div class="nm-err" id="paErr" role="alert"></div>
+    <div class="sf-foot"><button class="btn" id="paNo">Not now</button><button class="btn on" id="paYes"></button></div></div>`);
+  const input = w.querySelector("#paIn"), yes = w.querySelector("#paYes"), folder = () => input.value.trim();
+  const arch = w.querySelector("#paA");
+  const show = () => { const {found, archived} = V.past;
+    w.querySelector("#paN").textContent = found ? `Found ${pastN(found)} from before iSaya. Add them?` : archived ? "Every session from before iSaya is archived." : "No sessions from before iSaya here.";
+    w.querySelector("#paArch").hidden = !archived; w.querySelector("#paArch span").textContent = `${found ? "Also add" : "Add"} ${archived} archived one${archived === 1 ? "" : "s"}`;
+    yes.textContent = folder() ? "Look there" : "Yes, add them"; yes.disabled = !folder() && !found && !(archived && arch.checked); };
+  arch.onchange = show;
+  let there = p.folder || null;
+  const send = async body => { try { const r = await isayaPost("/past", body), d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error || "That did not work"); V.past = d; return true; }
+    catch (e) { w.querySelector("#paErr").textContent = e instanceof TypeError ? "The server is not answering." : e.message; return false; } };
+  input.oninput = show; show(); input.onkeydown = ev => { if (ev.key !== "Escape") ev.stopPropagation(); if (ev.key === "Enter") yes.click(); };
+  w.querySelector("#paNo").onclick = async () => { if (await send({answer: "no"})) { closePopup(); renderLeft(); } };
+  yes.onclick = async () => {
+    if (folder()) { const f = folder(); if (await send({folder: f})) { there = f; input.value = ""; w.querySelector("#paErr").textContent = ""; show(); } return; }
+    if (await send({answer: "yes", archived: arch.checked, ...(there ? {folder: there} : {})})) { closePopup(); renderLeft(); note("Reading them in the background", 4000); } };
+  yes.focus(); }
 let cheatsAsked = false; // at most once per page, and never over another window; the answer is kept on the server
 function askCheats(){ const c = V?.cheats;
   if (cheatsAsked || !c || c.problem || c.auto !== null || !c.missing.length || $("popwin") || !tourSeen() || document.hidden) return;
