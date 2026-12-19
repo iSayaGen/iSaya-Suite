@@ -11,7 +11,7 @@ import sys
 from . import core_boot
 from .settings import REPO
 
-NEED = (1, 11)  # 1.11: isaya_core.adapters.claude_code.setupfiles; 1.10: isaya_core.projects; 1.9: isaya_core.adapters.claude_code.session; 1.8: isaya_core.displayname; 1.7: isaya_core.windowplace; 1.6: the design journey in design.json; 1.2: settings.code_root; 1.3: isaya_core.launchkit; 1.4: isaya_core.windowid; 1.5: isaya_core.lifetime
+NEED = (1, 12)  # 1.12: isaya_core.places.RealPaths; 1.11: isaya_core.adapters.claude_code.setupfiles; 1.10: isaya_core.projects; 1.9: isaya_core.adapters.claude_code.session; 1.8: isaya_core.displayname; 1.7: isaya_core.windowplace; 1.6: the design journey in design.json; 1.2: settings.code_root; 1.3: isaya_core.launchkit; 1.4: isaya_core.windowid; 1.5: isaya_core.lifetime
 MODULES = ("places", "walk", "vault", "design", "notes", "settings", "ids", "labels", "webfiles", "keys", "comments", "launchkit", "windowid", "lifetime", "windowplace", "displayname", "projects")  # the parts of isaya-core this app uses; the package itself imports none of them
 APP = "iSaya-md"
 

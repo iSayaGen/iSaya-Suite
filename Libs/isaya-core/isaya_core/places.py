@@ -15,6 +15,7 @@ Rules:
 """
 import json
 import os
+import stat
 import tempfile
 from pathlib import Path
 from typing import NamedTuple, Optional
@@ -28,17 +29,48 @@ def _key(p):
     return os.path.normcase(str(Path(p).resolve())).lower().rstrip("\\/")
 
 
+def _under(a, b):
+    """True if key a is key b or lies under it (both from _key; strings only)."""
+    return a == b or a.startswith(b + os.sep) or a.startswith(b + "/")
+
+
 def is_inside(p, root):
     """True if p is root or lies under it (resolved, case-insensitive). Never raises."""
     try:
-        a, b = _key(p), _key(root)
-        return a == b or a.startswith(b + os.sep) or a.startswith(b + "/")
+        return _under(_key(p), _key(root))
     except Exception:
         return False
 
 
-def inside(root):
-    """is_inside for many paths and one root: a function path -> bool that looks the root up on disk only once."""
+class RealPaths:
+    """Path(p).resolve() for many files of the same folders, for one pass over the disk: each folder is looked up once, and an
+    entry that is no link lies in its folder's real place. Only for names as the disk lists them (os.walk, os.scandir): a short
+    name (8.3) or other spelling of the last part is not corrected. Make a new one for each pass, because it remembers."""
+    def __init__(self):
+        self._known = {}
+
+    def __call__(self, path):
+        path = str(path)
+        if path not in self._known:
+            self._known[path] = self._look(path)
+        return self._known[path]
+
+    def _look(self, path):
+        folder, name = os.path.split(path)
+        try:
+            st = os.lstat(path)
+        except OSError:
+            return Path(path).resolve()
+        if not name or stat.S_ISLNK(st.st_mode) or getattr(st, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+            return Path(path).resolve()  # a drive, a link or a junction
+        if folder not in self._known:
+            self._known[folder] = Path(folder).resolve()
+        return self._known[folder] / name
+
+
+def inside(root, real=None):
+    """is_inside for many paths and one root: a function path -> bool that looks the root up on disk only once.
+    `real` (a RealPaths) also saves the look-ups of the paths, when they come from a walk."""
     try:
         b = _key(root)
     except Exception:
@@ -46,8 +78,7 @@ def inside(root):
 
     def test(p):
         try:
-            a = _key(p)
-            return a == b or a.startswith(b + os.sep) or a.startswith(b + "/")
+            return _under(os.path.normcase(str(real(p))).lower().rstrip("\\/") if real else _key(p), b)
         except Exception:
             return False
     return test

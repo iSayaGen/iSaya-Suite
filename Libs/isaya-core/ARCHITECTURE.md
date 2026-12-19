@@ -4,7 +4,7 @@
 ```
 Libs\isaya-core\            in the iSaya-Suite repo, beside Apps\ (the lookup depends on it); code only, never user data
   isaya_core\               everything apps load (stays inside the package, so a pip install works later)
-    __init__.py             API = (major, minor), now (1, 11)
+    __init__.py             API = (major, minor), now (1, 12)
     __main__.py             python -m isaya_core migrate [--report]: the shared data's moves, backed up and checked
     places.py               where things live: core_home, data_folder, app_folder, the Terminal's folders, temp roots
     ids.py                  path comparison (path_key) and the short file id made from a path

@@ -211,3 +211,15 @@ def test_importing_the_walk_reads_no_env_and_makes_no_folders(tmp_path):
     subprocess.run([sys.executable, "-c", code], cwd=tmp_path, env={**env, "PYTHONPATH": str(root), "PYTHONDONTWRITEBYTECODE": "1"},
                    check=True)
     assert list(tmp_path.iterdir()) == []
+
+
+def test_several_kinds_in_one_pass_are_the_same_lists_as_one_by_one(tmp_path):
+    a, b = tmp_path / "work" / "a", tmp_path / "work" / "b"
+    touch(a, "1.md", "2.html", "x.db", "x.db-wal", "no.txt")
+    touch(a / "sub", "3.md", "y.sqlite")
+    touch(b, "4.md", "z.db")
+    roots, folders = {str(a): "A", str(b): "B"}, F(tmp_path)
+    for limit in (walk.MAX_FILES, 0, 1, 2):
+        kinds = [(walk.VIEW_EXT, limit, walk.MAX_BYTES), (walk.OPEN_ONLY_EXT, 1, None), ({".md"}, limit, 1)]
+        alone = [walk.list_files(roots, None, folders, exts=e, limit=n, max_bytes=m) for e, n, m in kinds]
+        assert walk.list_kinds(roots, None, folders, kinds) == alone

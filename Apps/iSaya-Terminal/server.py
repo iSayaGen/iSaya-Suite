@@ -59,6 +59,7 @@ from isaya_terminal import groups_store  # the groups a person picked for sessio
 from isaya_terminal import grouping  # which group a session belongs to (shared with the Projects panel)
 from isaya_terminal import vault_backup  # vault: robocopy backup of store\ + its state for the Disk window and /status
 from isaya_terminal import vault_forget  # vault: the Forget list (tombstones)
+from isaya_terminal import lastfiles  # the files listed last, shown at the next start until the fresh lists are there
 from isaya_terminal import vaultlib  # vault: atomic writes, strict reads
 import launch  # the launcher's names: what /ping answers, the window, the code's fingerprint
 from isaya_terminal import design_state  # publishing the live design state other iSaya apps follow (docs/design-state.md)
@@ -84,6 +85,7 @@ LIFE = lifetime.Lifetime()  # counts the open pages; stops the server only after
 CODE = None  # this code's fingerprint, taken once when the server starts (serve), shown in /ping
 last_poll = {}  # app window name ("main") -> time of its last poll
 _vault_cache = (0.0, None)
+_vault_scan = threading.Lock()  # one scan at a time: whoever asks meanwhile gets its answer
 TOKEN = secrets.token_urlsafe(18)
 RUN = secrets.token_hex(4)  # this run of the server; the page gets its new token when it changes
 pending = {}        # mod id -> wanted enabled state, waiting for every session to be idle (kept in PENDING_FILE)
@@ -119,6 +121,7 @@ KEEP_DAYS = 30
 _lock = threading.Lock()
 _live = {"pos": 0, "lines": 0, "recs": [], "ids": []}
 _archive = {"recs": None, "sig": None}
+_recent_lock = threading.Lock()  # one build of it at a time
 _recent = {"got": None}  # the archive's newest part with ids, oldest first (see recent_archived)
 _archive_lock = threading.Lock()  # its own lock: _lock is a plain Lock and a full re-read should not hold up the live log
 _allowed = set()  # preview paths (lower case) that /file may serve
@@ -170,10 +173,11 @@ def list_file(path):
     return pid
 
 
-def preview_id(path):
+def preview_id(path, real=None):
     """A short id for a listed file: the page sends it instead of a path, and the server looks the real path up itself.
-    isaya-core's file id (the same as iSaya-md's: sha256 of the case-folded path, 16 hex), on the resolved path."""
-    return ids.file_id(Path(path).resolve())
+    isaya-core's file id (the same as iSaya-md's: sha256 of the case-folded path, 16 hex), on the resolved path.
+    `real`: a places.RealPaths, for many files of one walk."""
+    return ids.file_id(real(path) if real else Path(path).resolve())
 
 
 def _refresh():
@@ -228,6 +232,11 @@ def recent_archived(since, base):
     (events_fmt.MAX_BYTES) of them, newest kept. Ids count back from base (the archived line count in meta.json):
     every archive file is a slice of the log in time order, so sorted by time the newest archived event had id base - 1.
     Rebuilt only when the archive or base changed; copies, so the shared archive list never carries ids."""
+    with _recent_lock:
+        return _recent_archived(since, base)
+
+
+def _recent_archived(since, base):
     with _archive_lock:
         recs, sig = _archive["recs"], _archive["sig"]
     if recs is None or since >= base:
@@ -518,8 +527,10 @@ def in_vault(p):
 
 def _listed(p):
     """True for a path the dashboard lists: a session preview, else a row of the last "All files" walk (one set lookup each;
-    the walk's list is looked at only when the path is no session preview)."""
+    a walk is started only when the path is in no list yet)."""
     low = str(p).lower()
+    if low in _allowed or low in _pf_rows()[1] or low in _last["low"]:  # known already: right after a start nobody waits for the log
+        return True
     return low in allowed_previews() or low in _pf_lookup()[1]
 
 
@@ -846,6 +857,7 @@ def set_group(sid, group):
 # ---------- "All files": viewable files inside the project folders, not only the ones a session wrote ----------
 _pf_cache = {"t": 0, "data": None, "busy": False}
 _pf_lock = threading.Lock()
+_pf_walk = threading.Lock()  # held during a walk
 PF_FRESH = 15  # seconds a walk of the project folders counts as fresh. Only files made outside a session need it (session
 # files arrive as events at once). Listing the folders is the cheap part; the costly per-file work is done once per file.
 _pf_pid = {}  # path -> preview id, worked out once per file: preview_id looks the path up on disk
@@ -860,7 +872,7 @@ def project_files():
     one is waited for: after that the last list is answered at once and the walk runs in the background (one at a time)."""
     data = _pf_cache["data"]
     if data is None:
-        return _walk_project_files()
+        return fresh_files()
     if time.time() - _pf_cache["t"] >= PF_FRESH:
         with _pf_lock:
             start = not _pf_cache["busy"]
@@ -870,13 +882,65 @@ def project_files():
     return data
 
 
+def fresh_files():
+    """The "All files" list, walked now unless the last walk is still fresh. One walk at a time: who asks meanwhile gets its list."""
+    with _pf_walk:
+        data = _pf_cache["data"]
+        return data if data is not None and time.time() - _pf_cache["t"] < PF_FRESH else _walk_project_files()
+
+
+# What was listed before the last stop (lastfiles.py). "files" is the "All files" list until the first walk is done.
+LAST_FILE = paths.CACHE / "lastfiles.json" if paths.CACHE else None
+LAST_EVERY = 60  # seconds between two saves while the server runs; it also saves when it stops
+_last = {"files": None, "previews": [], "low": frozenset(), "pids": {}, "saved": 0.0}
+
+
+def load_last():
+    """At server start, before the first request: shows the last files at once. They carry their label (src) already."""
+    got = lastfiles.load(LAST_FILE, paths.vault_setting(), paths.FOLDERS, PREVIEWS)
+    _last.update(previews=got["previews"], low=frozenset(r["preview"].lower() for r in got["previews"]),
+                 pids={r["pid"]: r["preview"] for r in got["previews"]})
+    if got["files"] and _pf_cache["data"] is None:
+        _last["files"] = got["files"]
+        _pf_cache.update(t=0, data=got["files"])  # t=0: the first request starts a walk in the background
+
+
+def save_last(every=0):
+    """Keeps the current lists for the next start, at most once per `every` seconds. Never raises."""
+    if LAST_FILE is None or time.time() - _last["saved"] < every:
+        return
+    _last["saved"] = time.time()
+    try:
+        newest = {}
+        for e in all_events():
+            if e.get("preview") and e.get("pid") and events_fmt.ts_of(e) >= newest.get(e["pid"], {"ts": 0})["ts"]:
+                newest[e["pid"]] = {"cwd": "", **{k: e[k] for k in ("preview", "ts", "cwd", "pid") if e.get(k)}}
+        shown = [r for r in newest.values() if file_exists(r["preview"])]
+        lastfiles.save(LAST_FILE, project_rows(_pf_cache["data"] or []), with_source(shown))
+    except Exception as e:
+        _report(("last-files", e.__class__.__name__), f"the file list could not be kept for the next start ({e.__class__.__name__})")
+
+
+def project_rows(data):
+    """The "All files" rows with their labels (with_source). The rows from before the start have theirs."""
+    return data if data is _last["files"] else with_source(data)
+
+
 _pf_index = {"got": None}  # (the list it was built from, its lower-case paths, {pid: path}): rebuilt only for a new list
 
 
 def _pf_lookup():
-    """(rows, lower-case paths, {pid: path}) of the current "All files" list, worked out once per walk, so a /file or
-    /thumb request is a set or dictionary lookup instead of a pass over up to 3000 rows."""
-    data = project_files()
+    """_pf_rows() of the current "All files" list; walks the folders when there is none yet or it is old."""
+    return _pf_rows(project_files())
+
+
+def _pf_rows(data=None):
+    """(rows, lower-case paths, {pid: path}) of an "All files" list (left out: the last one, without a walk), worked out once
+    per list, so a /file or /thumb request is a set or dictionary lookup instead of a pass over up to 3000 rows."""
+    if data is None:
+        data = _pf_cache["data"]
+    if data is None:
+        return [], frozenset(), {}
     got = _pf_index["got"]
     if got is None or got[0] is not data:
         got = (data, {f["preview"].lower() for f in data}, {f["pid"]: f["preview"] for f in data if f.get("pid")})
@@ -886,7 +950,8 @@ def _pf_lookup():
 
 def _pf_refresh():
     try:
-        _walk_project_files()
+        fresh_files()
+        save_last(LAST_EVERY)
     except Exception as e:  # the last list stays; the next request tries again
         _report(("project-files", e.__class__.__name__), f"All files: the project folders could not be walked ({e.__class__.__name__})")
     finally:
@@ -897,8 +962,9 @@ def _walk_project_files():
     hist = paths.vault_setting()  # the history vault: never listed, even when it lies inside a project
     folders = paths.FOLDERS
     roots = walk.project_roots(vault()["projects"], hist, folders)
-    found = (walk.list_files(roots, hist, folders)
-             + walk.list_files(roots, hist, folders, exts=OPEN_ONLY_EXT, max_bytes=None))  # databases: any size
+    shown, databases = walk.list_kinds(roots, hist, folders, [(VIEW_EXT, walk.MAX_FILES, walk.MAX_BYTES),
+                                                              (OPEN_ONLY_EXT, walk.MAX_FILES, None)])  # databases: any size
+    found = shown + databases
     files = [{"preview": f["path"], "ts": f["ts"], "cwd": f["root"], "project": f["project"]} for f in found]
     # previews/<project>/: files made outside a session; the folder name is the project they belong to
     if PREVIEWS.is_dir():
@@ -918,10 +984,11 @@ def _walk_project_files():
              and not is_input_image(f["preview"])]
     if len(_pf_pid) > 50000:  # files deleted long ago; the next walk fills it again
         _pf_pid.clear()
+    real = places.RealPaths()
     for f in files:
         p = f["preview"]
         if p not in _pf_pid:
-            _pf_pid[p] = preview_id(p)
+            _pf_pid[p] = preview_id(p, real)
         f["pid"] = _pf_pid[p]
     _pf_cache.update(t=time.time(), data=files)
     return files
@@ -1103,9 +1170,13 @@ def md_comments_of(pid):
 
 def preview_path(pid):
     """The real path of a file the dashboard lists (a session preview or an "All files" row) with this id, else None."""
-    allowed_previews()  # reads the log, so every preview event has passed _fix
     if not isinstance(pid, str) or not re.fullmatch(r"[0-9a-f]{16}", pid):
         return None
+    if pid not in _pids:
+        path = _pf_rows()[2].get(pid) or _last["pids"].get(pid)
+        if path:  # known already: right after a start nobody waits for the log
+            return Path(path).resolve()
+        allowed_previews()  # reads the log, so every preview event has passed _fix
     if pid in _pids:
         return Path(_pids[pid])
     path = _pf_lookup()[2].get(pid)
@@ -1389,16 +1460,18 @@ def warm_up():
     try:
         with_source(read_events(0)[0])
         with_source([e for e in archived_events() if e.get("preview")])
-        with_source(project_files())
+        with_source(fresh_files())
+        save_last()
     except Exception as e:
         _report(("warm-up", e.__class__.__name__), f"start: could not prepare the first page load ({e.__class__.__name__})")
 
 
 def vault():
     global _vault_cache
-    if time.time() - _vault_cache[0] > 10 or _vault_cache[1] is None:
-        _vault_cache = (time.time(), scan_vault())
-    return _vault_cache[1]
+    with _vault_scan:
+        if time.time() - _vault_cache[0] > 10 or _vault_cache[1] is None:
+            _vault_cache = (time.time(), scan_vault())
+        return _vault_cache[1]
 
 
 # ---------- the live design state: the page publishes it, other iSaya apps read it (docs/design-state.md) ----------
@@ -1615,7 +1688,10 @@ class Handler(BaseHTTPRequestHandler):
         if url.path == "/gone":  # previews whose file was deleted afterwards: they would render as empty cards
             return self.send_json({"gone": sorted(x for x in allowed_previews() if not os.path.exists(x))})
         if url.path == "/projectfiles":
-            return self.send_json({"files": with_source(project_files())})
+            files = project_files()  # last: rows from before the start, the page asks again in a moment
+            return self.send_json({"files": project_rows(files), "last": files is _last["files"]})
+        if url.path == "/last-previews":  # the session previews from before the start, until the first /events is there
+            return self.send_json({"files": _last["previews"]})
         if url.path == "/vault":
             return self.send_json({**with_cheats(vault()), "past": PAST.state() if PAST else None, "copies": vault_offer(), "pending": pending, "busy": busy_sessions(), "modlog": mod_log})
         if url.path == "/status":
@@ -1856,6 +1932,9 @@ class Server(ThreadingHTTPServer):
     request_queue_size = 128  # a page asks for many files at once; with Python's 5, a busy moment turns some away and the page stays dead
 
 
+USAGE_FIRST = 8  # seconds after the start: the first page load goes first. Opening Token usage earlier counts at once
+
+
 def serve(port, with_window=False):
     """Runs the server until it is stopped. The port comes first: a second server fails here, before it touches any data."""
     global CODE
@@ -1874,13 +1953,19 @@ def serve(port, with_window=False):
         events_fmt.archive_old(LOG)  # under the event log's lock, the same path as a rotation (events.py)
     except Exception as e:
         print("archiving skipped:", e)
+    try:
+        load_last()
+    except Exception as e:  # only a head start: without it the page waits for the fresh lists
+        health_add("server", f"the last file list could not be used ({e.__class__.__name__}: {e})")
     load_pending()
     for work in (apply_loop, cheat_loop, vault_loop, *PROVIDER.background(LIFE.work),  # vault_loop does nothing when the vault is off
                  *((PAST.start,) if PAST else ()),
                  build_index,  # the all-time session list, ready before the page asks
                  warm_up):  # what a page load asks for first, ready before it asks
         threading.Thread(target=work, daemon=True).start()
-    threading.Thread(target=usage_board, args=(0,), daemon=True).start()  # the first token count reads every transcript
+    tokens = threading.Timer(USAGE_FIRST, usage_board, (0,))  # the first token count reads every transcript
+    tokens.daemon = True
+    tokens.start()
     if with_window:
         LIFE.window_open = lambda: window_open(port)
         LIFE.start(httpd.shutdown)
@@ -1890,6 +1975,7 @@ def serve(port, with_window=False):
         pass
     finally:
         LIFE.stopping = True  # no new round starts
+        save_last()
         LIFE.wait_idle()  # a copy, a backup or a save that began before is finished; only then the port is free
         audio_stop()
         httpd.server_close()

@@ -231,11 +231,15 @@ $("pvQ").oninput = () => { pvQ = $("pvQ").value.trim(); renderRight(); };
 $("gallery").addEventListener("click", ev => { if (ev.target.closest(".ext")) ev.stopPropagation(); }, true);
 // "All files": every viewable file inside the project folders (server scans them), not only files a session wrote
 let pvAllOn = (() => { try { return localStorage.getItem("isaya-pvall") === "1"; } catch { return false; } })(), projFiles = [];
-async function loadProjFiles(){ if (!pvAllOn) return; try { projFiles = (await (await fetch("/projectfiles")).json()).files; renderRight(); } catch {} }
+async function loadProjFiles(){ if (!pvAllOn) return; try { const d = await (await fetch("/projectfiles")).json(); projFiles = d.files; renderRight();
+  if (d.last) setTimeout(loadProjFiles, 2500); } catch {} } // last: the list from before the server started, the fresh one is on its way
+// the session previews from before the start, until the first poll brings the real ones (they replace these)
+async function loadLastPreviews(){ try { const d = await (await fetch("/last-previews")).json(); if (!firstLoad) return;
+  for (const e of d.files) if (!previews.has(e.preview)) previews.set(e.preview, e); renderRight(); } catch {} }
 $("pvAll").classList.toggle("on", pvAllOn);
 $("pvAll").onclick = ev => { ev.stopPropagation(); pvAllOn = !pvAllOn; $("pvAll").classList.toggle("on", pvAllOn);
   try { localStorage.setItem("isaya-pvall", pvAllOn ? "1" : "0"); } catch {} pvAllOn ? loadProjFiles() : renderRight(); };
-loadProjFiles(); setInterval(() => { if (!document.hidden) loadProjFiles(); }, 15000); // new files made outside a session show within ~30 s
+loadLastPreviews(); loadProjFiles(); setInterval(() => { if (!document.hidden) loadProjFiles(); }, 15000); // new files made outside a session show within ~30 s
 // HTML previews show a still picture (server: thumbs.py screenshots the page once, cached). The live page only runs
 // when you open it. The picture loads when its tile first comes on screen; 202 = still being made, ask again soon.
 async function loadThumb(img, tries = 0){

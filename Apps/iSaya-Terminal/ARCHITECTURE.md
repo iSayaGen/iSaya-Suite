@@ -36,7 +36,7 @@ through the package (`from isaya_terminal import paths`), never by their bare na
 
 | Part | Files | Knows about the harness? |
 |---|---|---|
-| **Core** | `server.py`, `launch.py`, `isaya.py`, `core_boot.py`; in `isaya_terminal\`: `events.py`, `paths.py`, `providers.py`, `notes.py` (preview pins), `thumbs.py`, `chromeprofile.py`, `grouping.py`, `projects_registry.py`, `design_state.py`, `vaultlib.py`, `vault_search.py`, `vault_forget.py`, `vault_backup.py`, `audio_capture.py` (the audio helper for the sound-reactive designs: WASAPI loopback, prints frequency bands); `index.html`, `static/` (incl. `isaya.css`) | No. Only iSaya events and the provider methods. |
+| **Core** | `server.py`, `launch.py`, `isaya.py`, `core_boot.py`; in `isaya_terminal\`: `events.py`, `paths.py`, `providers.py`, `notes.py` (preview pins), `thumbs.py`, `chromeprofile.py`, `grouping.py`, `projects_registry.py`, `design_state.py`, `vaultlib.py`, `vault_search.py`, `vault_forget.py`, `vault_backup.py`, `lastfiles.py` (the files listed last, for the next start), `audio_capture.py` (the audio helper for the sound-reactive designs: WASAPI loopback, prints frequency bands); `index.html`, `static/` (incl. `isaya.css`) | No. Only iSaya events and the provider methods. |
 | **Adapters** | `hook.py` (Claude Code, push), `adapters/claude_code/` (provider, installer, `sidebar.py`, `vault_copy.py`, `transcript.py`, `turn_end.py`, `watchlib.py` (the /watch library: keeps frames and captions, drops big videos)), `adapters/replay/` (demo) | Yes, each knows exactly one harness. |
 | **Your data** | `%APPDATA%\iSaya` (events, pins, settings, previews; the Later notes are in the shared `Data\` folder of isaya-core) + `%LOCALAPPDATA%\iSaya` (caches) + the vault (`<vault>`, a folder you choose) | Never inside the app folder, never in git. |
 
@@ -373,7 +373,7 @@ Decision record: `docs/decisions/0012-token-counting.md`.
   (`walk.walkable`), but never inside or around the harness's folders or iSaya's data and cache, never inside the vault or
   temp, never a hidden folder or one directly inside home (Documents, Downloads, AppData...). A project that lives directly in
   home therefore has no "All files" (a deliberate limit); at most 1500 viewable files and 1500 databases are listed.
-  `project_files()` waits only for the first walk: a list older than 15 s (`PF_FRESH`) is answered as it is and walked again
+  One walk lists both kinds (`walk.list_kinds`). `project_files()` waits only for the first walk: a list older than 15 s (`PF_FRESH`) is answered as it is and walked again
   in the background, one walk at a time. Only files made outside a session need the walk (session files arrive as events), so
   it runs only while "All files" is on (the page asks every 15 s; a new file shows within ~30 s) or such a file is opened;
   `/md/counts` uses the last list and never walks. Listing the folders is the cheap part (isaya-core's walk); the costly
@@ -381,7 +381,13 @@ Decision record: `docs/decisions/0012-token-counting.md`.
   the vault check only for the previews inbox (`walk.list_files` has already done it for the rest).
 - **First page load:** at start the server prepares what a page asks for first (`warm_up`, a background thread beside
   `build_index`): the first `/events`, the archived previews, their `.md` labels and the "All files" walk. A page that loads
-  during it still works, it only waits longer.
+  during it still works, it only waits longer. What several requests need at once is worked out once (`_vault_scan`, `_pf_walk`,
+  `_recent_lock`: the others wait for that answer), and the first token count starts 8 s later (`USAGE_FIRST`).
+- **The last file list** (`isaya_terminal/lastfiles.py`): `CACHE\lastfiles.json` holds the "All files" rows and the newest row of each
+  session preview (`save_last`: after `warm_up`, after a walk at most once a minute, and at the stop). `load_last` reads it before the
+  first request and drops what would not be listed today (gone, in the vault, a folder that may not be walked). `/projectfiles` answers it
+  with `last: true` and the page asks again; `/last-previews` fills Previews until the first poll. `viewable()` checks each file again
+  as always. The page asks for the archived previews and the deleted files only after its first poll, so pictures get a free connection.
 - Databases (`isaya_core.walk.OPEN_ONLY_EXT`: `.db`, `.sqlite`, `.sqlite3`, `.db3`) are listed at any size but are open-only: `VIEW_EXT` and
   `viewable()` leave them out, so `/file`, `/thumb` and `/pins` refuse them and the page never previews them (no `/file` or `/thumb` request).
   `viewable()` also reads a file's first 16 bytes (`is_database_bytes`, `DB_MAGIC`): a SQLite database or WAL under a viewable name
@@ -457,7 +463,7 @@ The sphere has `N` = 2400 seats and the seat search in `buildNodes` never ends w
 Other iSaya apps no longer import this folder's modules: what they shared moved to isaya-core (decision 0013), and apps meet only
 there and in the data formats it describes. What stays here, read by others as data only: `design.json` (see below).
 
-- **The "All files" rules** live in isaya-core (`isaya_core.walk`: `walkable`, `project_roots`, `list_files`, taking
+- **The "All files" rules** live in isaya-core (`isaya_core.walk`: `walkable`, `project_roots`, `list_files`, `list_kinds`, taking
   `paths.FOLDERS`); the Terminal's `walk.py` is gone. The server adds only what is the dashboard's own: its cache, the
   `previews/<project>` inbox and the input-image filter. Decision record: `docs/decisions/0008-shared-walk-rules.md`.
 - **`design_state.py`: publishing the live design state.** The design, its 7 tokens and background, the colour scheme, the next morph

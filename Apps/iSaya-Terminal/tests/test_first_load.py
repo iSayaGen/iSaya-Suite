@@ -162,7 +162,7 @@ def test_a_files_id_is_worked_out_once_across_walks(tmp_path, monkeypatch, proje
     monkeypatch.setattr(server, "PREVIEWS", tmp_path / "no-inbox")
     seen = []
     real = server.preview_id
-    monkeypatch.setattr(server, "preview_id", lambda p: seen.append(p) or real(p))
+    monkeypatch.setattr(server, "preview_id", lambda p, r=None: seen.append(p) or real(p, r))
     first = server._walk_project_files()
     md(proj, "b.md")  # a new file between two walks
     second = server._walk_project_files()

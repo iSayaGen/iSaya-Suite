@@ -179,7 +179,7 @@ def test_list_files_drops_a_file_that_resolves_into_the_vault(tmp_path, monkeypa
     root, hist = tmp_path / "work" / "demo", tmp_path / "history"
     touch(root, "mine.md", "link.md")
     inside = walk.inside
-    monkeypatch.setattr(walk, "inside", lambda r: lambda p: Path(p).name == "link.md" or inside(r)(p))
+    monkeypatch.setattr(walk, "inside", lambda r, real=None: lambda p: Path(p).name == "link.md" or inside(r, real)(p))
     rows = walk.list_files({str(root): "Demo"}, hist, paths.FOLDERS)
     assert [Path(f["path"]).name for f in rows] == ["mine.md"]
 

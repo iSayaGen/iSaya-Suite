@@ -430,7 +430,7 @@ async function poll(){
     next = d.next;
     if (d.events.length || firstLoad) { renderLeft(); renderRight(); renderStatus(); }
     if (d.events.some(e => e.kind === "edit") || (V && Object.keys(V.pending || {}).length)) loadVault();
-    if (firstLoad) loadOldSessions();
+    if (firstLoad) { loadOldSessions(); loadArchivedPreviews(); loadGone(); } // after the first poll: a browser asks 6 things at a time
     firstLoad = false; offFails = 0; if (typeof setOffline === "function") setOffline(false);
   } catch { $("status").innerHTML = `<span style="color:var(--rose)">● server offline</span>`;
     if (++offFails >= 2 && typeof setOffline === "function") setOffline(true); } // one missed poll is not worth a screen
@@ -438,7 +438,8 @@ async function poll(){
 let offFails = 0;
 let vaultBusy = false;
 // previews from months that were moved to events-archive/ stay visible
-fetch("/archived-previews").then(r => r.json()).then(d => { for (const e of d.events) if (!previews.has(e.preview)) previews.set(e.preview, e); renderRight(); }).catch(() => {});async function loadVault(){
+function loadArchivedPreviews(){ fetch("/archived-previews").then(r => r.json()).then(d => { for (const e of d.events) if (!previews.has(e.preview)) previews.set(e.preview, e); renderRight(); }).catch(() => {}); }
+async function loadVault(){
   if (vaultBusy) return; vaultBusy = true;
   try { V = await (await fetch("/vault")).json(); applyCaps(); buildNodes(); renderVault(); renderStatus(); if (typeof askOnce === "function") askOnce(); } catch {} finally { vaultBusy = false; }
 }
@@ -562,4 +563,4 @@ requestAnimationFrame(frame);
 
 // Hide preview cards whose file no longer exists (deleted after it was shown).
 async function loadGone(){ try { const g = (await (await fetch("/gone")).json()).gone.map(x => x.toLowerCase()); if (g.length !== gone.size || g.some(x => !gone.has(x))) { gone.clear(); g.forEach(x => gone.add(x)); renderRight(); } } catch {} }
-loadGone(); setInterval(loadGone, 15000);
+setInterval(loadGone, 15000);

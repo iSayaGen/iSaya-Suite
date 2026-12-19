@@ -15,7 +15,7 @@ from pathlib import Path
 from . import access, classify, elsewhere, links, markdown
 from .ignored import Ignored, repo_top
 from isaya_core.ids import file_id, path_key as key
-from isaya_core.places import PlacesError, data_folder, is_inside
+from isaya_core.places import PlacesError, RealPaths, data_folder, is_inside
 from .terminal import Projects
 
 REWALK_SECONDS = 3.0
@@ -232,7 +232,10 @@ class Index:
             place = self.terminal.where(root, self.settings.workspaces_root)
             wheres[root] = (place, classify.repo_name(root) if place == "repo" else None)
         place, repo = wheres[root]
-        section, parts = ("other", None) if row.get("other") else self._section(row["source"], root)
+        spot = (row["source"], root)
+        if spot not in wheres:
+            wheres[spot] = self._section(*spot)
+        section, parts = ("other", None) if row.get("other") else wheres[spot]
         return {"id": file_id(path), "path": path, "name": name, "rel": rel, "source": row["source"], "project": row["project"],
                 "root": root, "where": place, "repo": repo, "section": section, "dir": parts, "group": classify.group(rel),
                 "mtime": st.st_mtime, "size": st.st_size, **self._parsed(k, row, st, stem), "backlinks": [], "mentioned_by": [],
@@ -285,10 +288,10 @@ class Index:
         base = Snapshot(root_keys=tuple(sorted({k for r in walked for k in _keys(r)}, key=len, reverse=True)),
                         single_keys=frozenset(k for f in singles for k in _keys(f)), vault_keys=tuple(_keys(hist)) if hist else (),
                         skip_dirs=frozenset(x.lower() for x in self.terminal.core.walk.SKIP_DIRS))
-        files, stamps, wheres = [], [], {}
+        files, stamps, wheres, real = [], [], {}, RealPaths()
         for k, row in sorted(self._unique(rows).items()):
             try:
-                if not access.safe_place(Path(row["path"]).resolve(), base, access.MD):
+                if not access.safe_place(real(row["path"]), base, access.MD):
                     continue  # a link or junction that leaves the walked folders: not listed, not even parsed
                 st = os.stat(row["path"])
             except (OSError, RuntimeError):

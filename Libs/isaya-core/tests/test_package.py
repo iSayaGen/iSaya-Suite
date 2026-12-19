@@ -3,5 +3,5 @@ import isaya_core
 
 
 def test_api_is_major_minor():
-    assert isaya_core.API == (1, 11)
+    assert isaya_core.API == (1, 12)
     assert all(isinstance(n, int) for n in isaya_core.API)
