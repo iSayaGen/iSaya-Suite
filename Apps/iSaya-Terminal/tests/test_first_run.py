@@ -316,7 +316,7 @@ def button(inst, monkeypatch):
 def test_the_button_turns_the_vault_on(button):
     button.local.write_text('{"usage_build_skills": ["x"]}', encoding="utf-8")
     assert button.server.vault_offer() == {"on": False, "folder": str(button.default), "reason": ""}
-    assert button.server.turn_vault_on(str(button.default)) == (200, {"on": True})
+    assert button.server.turn_vault_on(str(button.default)) == (200, {"on": True, "folder": str(button.default), "reason": ""})
     assert json.loads(button.local.read_text(encoding="utf-8")) == {"usage_build_skills": ["x"], "vault": str(button.default)}
     assert button.server.vault_home()[0] == button.default
     for _ in range(100):
@@ -334,3 +334,23 @@ def test_the_button_keeps_the_installers_rules(button, monkeypatch):
     assert button.server.turn_vault_on(str(button.default))[0] == 503 and button.local.read_text(encoding="utf-8") == "{broken"
     monkeypatch.setenv("ISAYA_VAULT", str(button.tmp / "other"))
     assert button.server.turn_vault_on(str(button.default))[0] == 409 and not button.copied
+
+
+def test_off_stops_new_copies_and_keeps_the_rest(button, monkeypatch):
+    own = button.tmp / "my vault"
+    button.local.write_text('{"usage_build_skills": ["x"]}', encoding="utf-8")
+    assert button.server.turn_vault_on(str(own))[0] == 200
+    (own / "store" / "raw" / "kept.txt").write_text("x")
+    assert button.server.turn_vault_off() == (200, {"on": False, "folder": str(own), "reason": ""})  # its own folder is suggested again
+    assert button.server.vault_home()[0] is None and (own / "store" / "raw" / "kept.txt").is_file()
+    assert json.loads(button.local.read_text(encoding="utf-8")) == {"usage_build_skills": ["x"], "vault_was": str(own)}
+    assert button.server.turn_vault_off()[0] == 200  # twice is fine
+    assert button.server.turn_vault_on(str(own))[0] == 200
+    assert json.loads(button.local.read_text(encoding="utf-8")) == {"usage_build_skills": ["x"], "vault": str(own)}
+    monkeypatch.setenv("ISAYA_VAULT", str(own))
+    assert button.server.turn_vault_off()[0] == 409
+
+
+def test_the_page_has_one_place_for_settings():
+    page = (paths.APP / "index.html").read_text(encoding="utf-8")
+    assert 'id="tSettings"' in page and 'id="tSound"' not in page and page.index("7-board.js") < page.index("8-settings.js")

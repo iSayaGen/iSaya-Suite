@@ -321,7 +321,12 @@ dialog pre{background:var(--bg);overflow:auto;padding:14px;white-space:pre-wrap;
 #grpPick .gp-new{width:100%;box-sizing:border-box;margin-top:8px;background:var(--panel2);border:1px solid var(--line2);border-radius:6px;color:var(--ink);font:12px var(--mono);padding:5px 8px}
 #grpPick .gp-new:focus{outline:none;border-color:var(--accent)}
 #grpPick .gp-sep{height:1px;background:var(--line);margin:10px 0 6px}
-.oldlink{font:11px var(--mono);color:var(--muted);padding:8px 0;cursor:pointer;text-align:center} .oldlink:hover{color:var(--accent)} .oldlink.still{cursor:default} .oldlink .btn{margin-left:8px} .oldlink.still:hover{color:var(--muted)}
+.oldlink{font:11px var(--mono);color:var(--muted);padding:8px 0;cursor:pointer;text-align:center} .oldlink:hover{color:var(--accent)} /* the settings window: one row per setting, its control at the right */
+.set{display:flex;gap:18px;align-items:center;justify-content:space-between;padding:13px 0;border-bottom:1px solid var(--line2)} .set:last-child{border-bottom:0}
+.set b{font:600 13.5px var(--sans);color:var(--ink)} .set p{margin:4px 0 0;font-size:12px;line-height:1.5;color:var(--muted)} .set p b{font-size:12px}
+.set small{display:block;margin-top:3px;font:11px var(--mono);color:var(--dim);overflow-wrap:anywhere}
+.set .btn,.set .tog{flex:none} .set .tog{width:38px;height:22px} .set .tog i{width:16px;height:16px} .set .tog.on i{left:18px}
+.set .btn:disabled{opacity:.4;cursor:default} .set .tog:focus-visible,.set .btn:focus-visible{outline:1px solid var(--accent);outline-offset:2px}
 /* Sessions: the older-than-48 h list. Its bar sticks to the top of the panel while open, so Fold is always one click away */
 .oldhead{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:6px;margin:12px 0 8px;padding:6px 10px;cursor:pointer;
   font:10px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:6px}

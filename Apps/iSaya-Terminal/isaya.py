@@ -204,7 +204,7 @@ def set_vault(p, settings, f):
     """Add "vault" to local.json (every other key kept, old file kept as .bak), then make the vault's folders. Returns open_vault()'s answer;
     OSError when local.json could not be written. The dashboard's Turn on button uses it too."""
     from isaya_terminal import vaultlib
-    vaultlib.write_atomic(f, json.dumps(dict(settings, vault=str(p)), indent=2, ensure_ascii=False) + "\n")
+    vaultlib.write_atomic(f, json.dumps({k: v for k, v in dict(settings, vault=str(p)).items() if k != "vault_was"}, indent=2, ensure_ascii=False) + "\n")
     return paths.open_vault()
 
 
@@ -223,7 +223,7 @@ def save_vault(p, settings, f):
 
 def vault_step(dry, given):
     """Ask once per install whether to turn the vault on, while it is off. Returns an exit code."""
-    later = 'Turn it on later: at the end of the Sessions list in iSaya Terminal, or with "python isaya.py install".'
+    later = 'Turn it on later: in the Settings of iSaya Terminal, or with "python isaya.py install".'
     if os.environ.get("ISAYA_VAULT"):
         vp = paths.vault_setting()
         why = paths.check_vault(vp) if vp else "ISAYA_VAULT is not an absolute path"

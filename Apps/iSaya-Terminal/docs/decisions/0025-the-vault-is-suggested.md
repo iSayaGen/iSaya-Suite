@@ -10,7 +10,8 @@ answered yes in the installer, and later only a settings file could turn it on.
 
 ## Decision
 - The installer still asks, and Enter means yes.
-- While the vault is off, the Sessions list ends with one line and a Turn on button. "No" hides it for good.
+- While the vault is off, the Terminal asks once, because an install without a person at the keyboard could not. Settings turns it on and
+  off (decision 0026); off stops new copies and touches nothing in the vault.
 - Button and installer use the same folder rules and the same write (`isaya.vault_answer`, `isaya.set_vault`).
 - It is never on without an answer: no terminal to ask means off.
 

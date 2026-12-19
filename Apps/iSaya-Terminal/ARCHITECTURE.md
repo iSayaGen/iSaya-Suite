@@ -429,7 +429,7 @@ window that is open; the Terminal only runs it: `run.py` to open the app, `run.p
 
 `index.html` (markup) + `static/` parts loaded in order into one global scope: `1-data.js` (data; declares the design registry `DESIGNS`),
 `2-designs.js` (every design: Orb, 3D Space, Matrix; each registers itself in `DESIGNS`), `3-panels.js` (side panels, group picker), `4-engine.js` (render loop, zoom, morphs, music), `5-ui.js` (UI wiring),
-`6-tools.js` (usage, pins, Later, the `.md` comment counts), `7-board.js` (board, skill flows, health, disk), and one ES module, `md-comments.js` (iSaya-md's comments in `.md` previews, imported on demand). Design system: [DESIGN.md](DESIGN.md).
+`6-tools.js` (usage, pins, Later, the `.md` comment counts), `7-board.js` (board, skill flows, health, disk), `8-settings.js` (the settings window, where a new choice gets its row, and the questions asked once; decision 0026), and one ES module, `md-comments.js` (iSaya-md's comments in `.md` previews, imported on demand). Design system: [DESIGN.md](DESIGN.md).
 
 Preview dialog (`#dlg`): a flex column, the header (title, tools, Close) keeps its height and `#dlgBody` takes the rest, so the
 dialog itself never scrolls. (It used to be header + a 100 % body: the dialog could scroll, and a wheel at the end of a short

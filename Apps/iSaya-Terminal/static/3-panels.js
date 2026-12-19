@@ -71,7 +71,7 @@ function renderLeft(){
   const waiting = all.filter(s => status(s) === "waiting").length, title = waiting ? `(${waiting}) needs you · ${BASE_TITLE}` : BASE_TITLE;
   if (document.title !== title) document.title = title;
   const wide = isOpen("sessions");
-  if (!all.length) $("sessions").innerHTML = `<div class="empty">No sessions yet. Start your agent (for example Claude Code) in any folder: it shows up here within a few seconds, with its plan and progress.</div>` + pastLine() + vaultLine();
+  if (!all.length) $("sessions").innerHTML = `<div class="empty">No sessions yet. Start your agent (for example Claude Code) in any folder: it shows up here within a few seconds, with its plan and progress.</div>`;
   // one group per project. Shown: sessions that are working / need you / pinned / selected; if none, the most recent one.
   // The rest fold behind "+ N more" (per project, sessGrpOpen). Expand shows every session, live ones first in "Now" (below).
   const live = s => ["working", "waiting"].includes(status(s)) || pins.has(s.id) || s.id === selected, groups = new Map();
@@ -87,7 +87,6 @@ function renderLeft(){
   if (hidden) olderHtml = `<div class="oldhead ${showOldSess ? "open" : ""}" id="oldSess" title="${showOldSess ? "Fold away" : "Show"} the sessions idle for more than 48 h">Older than 48 h<span>${hidden}</span><b>${showOldSess ? "▴ Fold" : "▸ Show"}</b></div>`
     + (showOldSess ? older.map(s => { const d = dayOf(s.last), line = d !== day ? `<div class="sday">${d}</div>` : ""; day = d; return line + sessCard(s, true); }).join("")
       + `<div class="oldlink" id="oldFold">▴ Fold older sessions</div>` : "");
-  olderHtml += pastLine() + vaultLine();
   // expanded: "Now" on top holds every session that works, needs you or finished in the last NOW_GRACE s, from all groups,
   // so a long group never pushes another group's live session out of sight. Steady order (group, then title), so cards do
   // not swap places while they work; the groups below hold the rest. Pinned / selected stay in their groups (no jump on click).
@@ -119,8 +118,6 @@ function renderLeft(){
   const foldOld = () => { showOldSess = !showOldSess; renderLeft(); if (!showOldSess) $("oldSess")?.scrollIntoView({block: "nearest"}); };
   if (hidden) $("oldSess").onclick = foldOld;
   if ($("oldFold")) $("oldFold").onclick = foldOld;
-  document.querySelector("#sessions [data-past]")?.addEventListener("click", openPast);
-  document.querySelector("#sessions [data-vault]")?.addEventListener("click", openVaultOn);
   document.querySelectorAll(".smore").forEach(m => m.onclick = () => { const g = m.dataset.g; sessGrpOpen.has(g) ? sessGrpOpen.delete(g) : sessGrpOpen.add(g); renderLeft(); });
   document.querySelectorAll(".sess").forEach(c => c.onclick = () => { selected = selected === c.dataset.id ? null : c.dataset.id; renderAll(); });
   document.querySelectorAll(".sess .pin").forEach(b => b.onclick = ev => { ev.stopPropagation(); const p = getPins(), id = b.dataset.pin; p.has(id) ? p.delete(id) : p.add(id);
@@ -263,8 +260,7 @@ function cheatBar(){ const c = V.cheats; if (!c) return "";
   const gone = c.gone.map(m => `<div class="modwait">${esc(m.name)} is uninstalled, but the cheat sheet still has your own text about it.</div>
     <div class="mask"><button class="btn" data-cheat="remove" data-id="${esc(m.id)}" title="Takes its section and its lines under When to use what out of the file">Remove it</button>
     <button class="btn" data-cheat="keep" data-id="${esc(m.id)}" title="Leaves the text as it is and does not ask again">Keep it</button></div>`).join("");
-  return gone + line + (ask || isOpen("mods") ? `<div class="mask">${ask}${isOpen("mods") ? `<button class="btn ${c.auto ? "on" : ""}" data-cheat="auto" aria-pressed="${!!c.auto}" title="When a mod is new or updated, the next session you start lists its commands with a small helper">Cheat sheet updates itself: ${c.auto ? "on" : "off"}</button>
-    <button class="btn" data-cheat="open" title="${esc(c.file)}">Open cheat sheet</button>` : ""}</div>` : ""); }
+  return gone + line + (ask || isOpen("mods") ? `<div class="mask">${ask}${isOpen("mods") ? `<button class="btn" data-cheat="open" title="${esc(c.file)}">Open cheat sheet</button>` : ""}</div>` : ""); }
 async function cheatDo(body){
   try { const r = await isayaPost("/cheatsheet", body), d = await r.json().catch(() => ({}));
     if (!r.ok) return note(d.error || "That did not work");
@@ -275,65 +271,12 @@ async function cheatDo(body){
     else if (d.pid) openPreview({url: "/file?id=" + encodeURIComponent(d.pid), ext: "md", name: d.name, pid: d.pid}); // to change it: "Open in iSaya md" there
     renderVault();
   } catch { note("Server not reachable"); } }
-// sessions from before the install (server: pastsessions.py): one popup, then a line at the end of the Sessions list
-let pastAsked = false;
-const pastN = n => `${n} session${n === 1 ? "" : "s"}`;
-function pastLine(){ const p = V?.past; if (!p) return "";
-  if (p.phase === "later") return `<div class="oldlink" data-past="1">+ Add ${p.found ? pastN(p.found) : `${p.archived} archived session${p.archived === 1 ? "" : "s"}`} from before iSaya</div>`;
-  if (p.phase === "reading") return `<div class="oldlink still">Reading older sessions: ${p.read}</div>`;
-  return p.phase === "ready" ? `<div class="oldlink still">${pastN(p.read)} from before iSaya come in at the next start</div>` : ""; }
-// the session vault is off: one line at the end of the Sessions list, until it is on or a person says no
-const VAULT_NO = "isaya-vault-no";
-function vaultLine(){ let no = true; try { no = localStorage.getItem(VAULT_NO) === "1"; } catch {}
-  return no || V?.copies?.on !== false ? "" : `<div class="oldlink still">Keep a copy of every session <button class="btn" data-vault="1">Turn on</button></div>`; }
-function openVaultOn(){ const c = V.copies;
-  const w = popup("vaulton", "Keep a copy of every session", `<div class="nm-w"><div class="us-sum">Your agent deletes old sessions after a while. The vault keeps them, so you can still search them later.</div>
-    <div class="us-note">The copies stay on this computer, in the folder below. They hold whole conversations and take about as much space again as your agent's own history.</div>
-    <div class="us-note"><label for="vaIn">Folder</label></div><input id="vaIn" type="text" spellcheck="false" value="${esc(c.folder)}" placeholder="Full path of a new folder">
-    <div class="nm-err" id="vaErr" role="alert">${esc(c.reason)}</div>
-    <div class="sf-foot"><button class="btn" id="vaNo">No, hide this</button><button class="btn on" id="vaYes">Turn on</button></div></div>`);
-  const input = w.querySelector("#vaIn"), yes = w.querySelector("#vaYes"), err = w.querySelector("#vaErr");
-  input.onkeydown = ev => { if (ev.key !== "Escape") ev.stopPropagation(); if (ev.key === "Enter") yes.click(); };
-  w.querySelector("#vaNo").onclick = () => { try { localStorage.setItem(VAULT_NO, "1"); } catch {} closePopup(); renderLeft(); note("Turn it on later with: python isaya.py install", 5000); };
-  yes.onclick = async () => { yes.disabled = true;
-    try { const r = await isayaPost("/vault/on", {folder: input.value.trim()}), d = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(d.error || "That did not work");
-      V.copies = d; closePopup(); renderLeft(); note("On. The first copy is being made", 4000);
-    } catch (e) { err.textContent = e instanceof TypeError ? "The server is not answering." : e.message; yes.disabled = false; } };
-  yes.focus(); }
-function askPast(){ const p = V?.past;
-  if (pastAsked || p?.phase !== "ask" || $("popwin") || !tourSeen() || document.hidden) return;
-  pastAsked = true; openPast(); }
-function openPast(){ const p = V.past;
-  const w = popup("past", "Your older sessions", `<div class="nm-w"><div class="us-sum" id="paN"></div>
-    <div class="us-note">iSaya reads them on this computer, slowly in the background. No AI, no tokens. It keeps what it keeps of new sessions: prompts, commands, file names and finished tasks, never file contents. They show up the next time you open iSaya Terminal.</div>
-    <label class="pa-arch" id="paArch"><input type="checkbox" id="paA"><span></span></label>
-    <div class="us-note"><label for="paIn">Are there more in another folder?</label></div><input id="paIn" type="text" spellcheck="false" placeholder="Full path of a .claude folder">
-    <div class="nm-err" id="paErr" role="alert"></div>
-    <div class="sf-foot"><button class="btn" id="paNo">Not now</button><button class="btn on" id="paYes"></button></div></div>`);
-  const input = w.querySelector("#paIn"), yes = w.querySelector("#paYes"), folder = () => input.value.trim();
-  const arch = w.querySelector("#paA");
-  const show = () => { const {found, archived} = V.past;
-    w.querySelector("#paN").textContent = found ? `Found ${pastN(found)} from before iSaya. Add them?` : archived ? "Every session from before iSaya is archived." : "No sessions from before iSaya here.";
-    w.querySelector("#paArch").hidden = !archived; w.querySelector("#paArch span").textContent = `${found ? "Also add" : "Add"} ${archived} archived one${archived === 1 ? "" : "s"}`;
-    yes.textContent = folder() ? "Look there" : "Yes, add them"; yes.disabled = !folder() && !found && !(archived && arch.checked); };
-  arch.onchange = show;
-  let there = p.folder || null;
-  const send = async body => { try { const r = await isayaPost("/past", body), d = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(d.error || "That did not work"); V.past = d; return true; }
-    catch (e) { w.querySelector("#paErr").textContent = e instanceof TypeError ? "The server is not answering." : e.message; return false; } };
-  input.oninput = show; show(); input.onkeydown = ev => { if (ev.key !== "Escape") ev.stopPropagation(); if (ev.key === "Enter") yes.click(); };
-  w.querySelector("#paNo").onclick = async () => { if (await send({answer: "no"})) { closePopup(); renderLeft(); } };
-  yes.onclick = async () => {
-    if (folder()) { const f = folder(); if (await send({folder: f})) { there = f; input.value = ""; w.querySelector("#paErr").textContent = ""; show(); } return; }
-    if (await send({answer: "yes", archived: arch.checked, ...(there ? {folder: there} : {})})) { closePopup(); renderLeft(); note("Reading them in the background", 4000); } };
-  yes.focus(); }
 let cheatsAsked = false; // at most once per page, and never over another window; the answer is kept on the server
 function askCheats(){ const c = V?.cheats;
   if (cheatsAsked || !c || c.problem || c.auto !== null || !c.missing.length || $("popwin") || !tourSeen() || document.hidden) return;
   cheatsAsked = true; const n = c.missing.length;
   const w = popup("cheats", "Your mods' commands", `<div class="nm-w"><div class="us-sum">You have ${cheatN(n)} whose commands iSaya does not know yet: ${esc(c.missing.join(", "))}. Shall your agent list them, with a short explanation for each?</div>
-    <div class="us-note">A small helper does it in the next session you start, about 15 seconds per new or updated mod. It uses a little of your usage and opens or changes nothing else. You can switch this off in the Mods panel.</div>
+    <div class="us-note">A small helper does it in the next session you start, about 15 seconds per new or updated mod. It uses a little of your usage and opens or changes nothing else. You can switch this off in Settings.</div>
     <div class="sf-foot"><button class="btn" id="chNo">Not now</button><button class="btn on" id="chYes">Yes, keep it up to date</button></div></div>`);
   w.querySelector("#chNo").onclick = () => { closePopup(); cheatDo({auto: false}); };
   w.querySelector("#chYes").onclick = () => { closePopup(); cheatDo({auto: true}).then(() => note("The next session you start adds them", 4000)); }; }
@@ -365,7 +308,7 @@ function renderVault(){
     <div class="more" style="grid-column:2/4">${esc(m.desc) || "No description."}${m.skills.length ? `<br>Skills: ${m.skills.map(s => "/" + esc(s)).join(", ")}` : ""}</div>${isOpen("mods") && modOpen.has(m.id) ? modCmds(m) : ""}</div>`; }).join("");
   document.querySelectorAll("#mods .tog").forEach(b => b.onclick = ev => { ev.stopPropagation(); toggleMod(b.dataset.id, b.dataset.want === "true"); });
   document.querySelectorAll(".mexp").forEach(b => b.onclick = ev => { ev.stopPropagation(); const id = b.dataset.m; modOpen.has(id) ? modOpen.delete(id) : modOpen.add(id); renderVault(); });
-  document.querySelectorAll("#mods [data-cheat]").forEach(b => b.onclick = ev => { ev.stopPropagation(); cheatDo(b.dataset.cheat === "auto" ? {auto: !V.cheats.auto} : {action: b.dataset.cheat, id: b.dataset.id}); });
+  document.querySelectorAll("#mods [data-cheat]").forEach(b => b.onclick = ev => { ev.stopPropagation(); cheatDo({action: b.dataset.cheat, id: b.dataset.id}); });
   document.querySelectorAll(".mc[data-copy], .mopt").forEach(c => c.onclick = ev => { ev.stopPropagation(); copy(c.dataset.copy); });
   // one row per project (the server rolls Claude's folders up through the project registry); sessions without a
   // project add up in one Scratch row, which has no point in the design and so is not clickable

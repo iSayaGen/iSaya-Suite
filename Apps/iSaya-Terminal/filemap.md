@@ -44,6 +44,7 @@
 - `static/4-engine.js` — part 4: app ring, vault orb, zoom camera, design journey, live design state, music visualizer, renderers.
 - `static/5-ui.js` — part 5: mouse and keys, Markdown, celebration, Designs panel, popups, main loop.
 - `static/6-tools.js` — part 6: token usage popup, preview pins, Later inbox.
+- `static/8-settings.js` — part 8: the settings window and the questions asked once (decision 0026).
 - `static/7-board.js` — part 7: session board, skill flows, goals, Deepen, health badge, offline screen, undo, the name popup, the quick look (first-start cards).
 - `static/md-comments.js` — iSaya-md's comments in a .md preview, read only (decision 0014); an ES module.
 - `adapters/claude_code/provider.py` — what the dashboard asks Claude Code: skills, mods, usage, session names.

@@ -293,7 +293,7 @@ function popup(kind, title, html){
   }
   w.querySelector(".pw-h b").innerHTML = title; const body = w.querySelector(".pw-b"); body.innerHTML = html; body.scrollTop = 0; return w; }
 function closePopup(){ const w = $("popwin"); w?.remove(); if (w?.dataset.kind === "tour") { tourLit(null); note("ⓘ at the top shows the quick look again", 3200); } }
-addEventListener("pointerdown", ev => { if ($("popwin") && !ev.target.closest("#popwin, .sess .tl, #tDay, #tInfo, #tUsage, #tBoard, #tHealth, .card .flow, .toast, #grpPick, .sess .grp")) closePopup(); });
+addEventListener("pointerdown", ev => { if ($("popwin") && !ev.target.closest("#popwin, .sess .tl, #tDay, #tInfo, #tUsage, #tBoard, #tHealth, #tSettings, .card .flow, .toast, #grpPick, .sess .grp")) closePopup(); });
 const dur = sec => sec < 60 ? `${Math.round(sec)} s` : sec < 3600 ? `${Math.round(sec / 60)} min` : `${Math.floor(sec / 3600)} h ${Math.round(sec % 3600 / 60)} min`;
 const fileList = list => { const u = [...new Set(list.map(e => base(e.file || e.preview || "")).filter(Boolean))]; return u.slice(0, 6).map(esc).join(", ") + (u.length > 6 ? ` +${u.length - 6} more` : ""); };
 
@@ -372,7 +372,7 @@ $("tDay").onclick = ev => { ev.stopPropagation(); $("popwin")?.dataset.kind === 
 
 /* keyboard shortcuts (ignored while typing in a text box) */
 const KEYS = [["F", "Focus mode: fold both sides"], ["[", "Fold / unfold the left side"], ["]", "Fold / unfold the right side"], ["D", "Designs panel"], ["C", "Colour schemes (3D designs)"],
-  ["M", "Morph now (4 s): next journey design, or a random one of the same style"], ["V", "Music visualizer on / off"], ["Y", "Today's summary"], ["T", "Timeline of the selected session"], ["G", "Group of the selected session"], ["A", "Show all sessions"], ["S", "Sound on / off"], ["Space", "Pause / resume rotation"],
+  ["M", "Morph now (4 s): next journey design, or a random one of the same style"], ["V", "Music visualizer on / off"], ["Y", "Today's summary"], ["T", "Timeline of the selected session"], ["G", "Group of the selected session"], ["A", "Show all sessions"], ["S", "Settings"], ["Space", "Pause / resume rotation"],
   ["0", "Fly back out (reset zoom)"], ["/", "Search previews"], ["?", "This list"], ["Esc", "Close popups and drawers"]];
 addEventListener("keydown", ev => {
   if (ev.ctrlKey || ev.metaKey || ev.altKey || ev.target.closest("input, textarea, [contenteditable]")) return;
@@ -381,7 +381,7 @@ addEventListener("keydown", ev => {
     d: () => toggleThemes(!$("themes").classList.contains("on")), c: () => schemeOK(THEME) && toggleColorPop(!$("colorPop").classList.contains("on")),
     y: () => $("popwin")?.dataset.kind === "day" ? closePopup() : openDay(0), t: () => sel ? openTimeline(selected) : null,
     g: () => !sel ? null : $("grpPick") ? closeGrpPick() : openGrpPick(selected, true),
-    a: () => { selected = null; renderAll(); }, m: quickMorph, v: () => musicConnect(!MUS.on), s: () => $("tSound").click(), " ": () => { spinning = !spinning; note(spinning ? "Rotation on" : "Rotation paused (Space)", 1400); }, "0": () => { zoomT = 0; },
+    a: () => { selected = null; renderAll(); }, m: quickMorph, v: () => musicConnect(!MUS.on), s: () => $("tSettings").click(), " ": () => { spinning = !spinning; note(spinning ? "Rotation on" : "Rotation paused (Space)", 1400); }, "0": () => { zoomT = 0; },
     "/": () => { if ($("pvQ").offsetParent) $("pvQ").focus(); }, "?": () => $("popwin")?.dataset.kind === "keys" ? closePopup()
       : popup("keys", "Keyboard shortcuts", `<div class="keys">${KEYS.map(([a, b]) => `<kbd>${a}</kbd><span>${b}</span>`).join("")}</div>`),
     Escape: closePopup}[k.length === 1 ? k.toLowerCase() : k];
@@ -440,7 +440,7 @@ let vaultBusy = false;
 // previews from months that were moved to events-archive/ stay visible
 fetch("/archived-previews").then(r => r.json()).then(d => { for (const e of d.events) if (!previews.has(e.preview)) previews.set(e.preview, e); renderRight(); }).catch(() => {});async function loadVault(){
   if (vaultBusy) return; vaultBusy = true;
-  try { V = await (await fetch("/vault")).json(); applyCaps(); buildNodes(); renderVault(); renderStatus(); askPast(); askCheats(); } catch {} finally { vaultBusy = false; }
+  try { V = await (await fetch("/vault")).json(); applyCaps(); buildNodes(); renderVault(); renderStatus(); if (typeof askOnce === "function") askOnce(); } catch {} finally { vaultBusy = false; }
 }
 // panels and buttons the harness cannot fill are hidden (V.caps from the server's provider, see providers.py)
 function applyCaps(){
@@ -549,8 +549,6 @@ $("scrim").onclick = () => { toggleThemes(false); closeDrawer(); };
 addEventListener("keydown", ev => { if (ev.key === "Escape" && !$("dlg").open) { toggleThemes(false); closeDrawer(); } });
 
 try { sound = localStorage.getItem("ld-sound") === "1"; } catch {}
-$("tSound").classList.toggle("on", sound);
-$("tSound").onclick = () => { sound = !sound; $("tSound").classList.toggle("on", sound); try { localStorage.setItem("ld-sound", sound ? "1" : "0"); } catch {} if (sound) chime(); };
 $("tInfo").onclick = ev => { ev.stopPropagation(); $("popwin")?.dataset.kind === "tour" ? closePopup() : openTour(); }; // the quick look (7-board.js)
 
 $("tRing").onclick = () => setRingMode(ringMode === "apps" ? "tools" : "apps");

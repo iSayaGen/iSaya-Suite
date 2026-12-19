@@ -8,8 +8,8 @@ The Terminal knew only what its hooks recorded. A person who had used Claude Cod
 usage, but no older session, preview, finished task or file.
 
 ## Decision
-- On the first start one popup says how many older sessions there are and asks whether to add them. "Not now" leaves a line in the
-  Sessions list. A person can name another `.claude` folder there.
+- On the first start one popup says how many older sessions there are and asks whether to add them. "Not now" leaves them in
+  Settings (0026). A person can name another `.claude` folder there.
 - They become ordinary events, through the same translation as live ones: prompts, commands, file names, plans and recaps, never tool
   output or file contents. Every feature then works with them, with no second way of reading.
 - They are read in the background with rests in between, and come into the archive at the next server start.

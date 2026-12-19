@@ -446,12 +446,35 @@ def backup_nag(vp):
 
 
 def vault_offer():
-    """What the page needs to offer the vault while it is off: {"on", "folder": the suggested one, "reason"}."""
+    """The vault for the settings window: {"on", "folder": where it is, or while it is off the one it had or a suggestion, "reason"};
+    {"none": true} for a harness without one."""
+    if "vault" not in PROVIDER.capabilities:
+        return {"none": True}
     vp, why = vault_home()
-    if vp is not None or "vault" not in PROVIDER.capabilities:
-        return {"on": True}
+    if vp is not None:
+        return {"on": True, "folder": str(vp), "reason": ""}
     import isaya  # the installer's own rules for that folder; lazy: only while the vault is off
-    return {"on": False, "folder": str(isaya.default_vault() or ""), "reason": why if paths.vault_setting() else ""}
+    was = load_json(paths.DATA / "local.json", {}).get("vault_was")
+    return {"on": False, "folder": was if isinstance(was, str) and was else str(isaya.default_vault() or ""), "reason": why if paths.vault_setting() else ""}
+
+
+def turn_vault_off():
+    """No new copies from now on -> (HTTP status, JSON body). Nothing in the vault is touched, and its folder is kept as the suggestion."""
+    import isaya
+    if os.environ.get("ISAYA_VAULT"):
+        return 409, {"error": "ISAYA_VAULT is set on this computer and turns the vault on. Change it there."}
+    f = paths.DATA / "local.json"
+    try:
+        old = isaya.read_local(f)
+        new = {k: v for k, v in old.items() if k != "vault"}
+        if old.get("vault"):
+            new["vault_was"] = old["vault"]
+            vaultlib.write_atomic(f, json.dumps(new, indent=2, ensure_ascii=False) + "\n")
+    except (OSError, ValueError) as e:
+        return 503, {"error": f"Not turned off: {e}"}
+    with _home_lock:
+        _home["asked"] = False
+    return 200, vault_offer()
 
 
 def turn_vault_on(folder):
@@ -1747,6 +1770,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(503, json.dumps({"error": str(e)}).encode(), "application/json")
         if url.path == "/vault/on":  # turn the session vault on in this folder
             code, out = turn_vault_on(body["folder"] if isinstance(body.get("folder"), str) else "")
+            return self.send(code, json.dumps(out).encode(), "application/json")
+        if url.path == "/vault/off":
+            code, out = turn_vault_off()
             return self.send(code, json.dumps(out).encode(), "application/json")
         if url.path == "/past":  # sessions from before the install: the person's answer, or another folder to look in
             if not PAST:
